@@ -61,7 +61,7 @@ jobs:
           p=sys.argv[1]
           s=open(p,encoding="utf-8").read()
           s=re.sub(r'android:screenOrientation="[^"]+"', '', s)
-          s=re.sub(r'(<application\\b[^>]*?)>', lambda m: (m.group(1) + (' android:icon="@drawable/cloud_auto_icon"' if 'android:icon=' not in m.group(1) else '') + '>'), s, count=1)
+          s=re.sub(r'(<application(?=\s|>)[^>]*?)>', lambda m: (m.group(1) + (' android:icon="@drawable/cloud_auto_icon"' if 'android:icon=' not in m.group(1) else '') + '>'), s, count=1)
           open(p,'w',encoding="utf-8").write(s)
           PY
 
