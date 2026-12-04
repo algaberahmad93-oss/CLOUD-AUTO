@@ -28,7 +28,10 @@ jobs:
 
       - name: Find Android project
         run: |
-          FILE=$(find . -name settings.gradle -not -path './.git/*' | head -n 1)
+          FILE=$(find extracted -name settings.gradle -print -quit)
+          if [ -z "$FILE" ]; then
+            FILE=$(find . -name settings.gradle -not -path './.git/*' | head -n 1)
+          fi
           if [ -z "$FILE" ]; then
             echo "ERROR: settings.gradle not found"
             exit 1
