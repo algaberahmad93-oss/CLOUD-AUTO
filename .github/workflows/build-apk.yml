@@ -41,6 +41,27 @@ jobs:
         with:
           gradle-version: '8.9'
 
+
+      - name: Apply CLOUD AUTO icon and responsive orientation
+        run: |
+          APP_DIR="$PROJECT_DIR/app"
+          MANIFEST="$APP_DIR/src/main/AndroidManifest.xml"
+          RES="$APP_DIR/src/main/res/drawable"
+          mkdir -p "$RES"
+          cp assets/cloud_auto_icon.xml "$RES/cloud_auto_icon.xml"
+          if [ ! -f "$MANIFEST" ]; then
+            echo "ERROR: Android app manifest not found at $MANIFEST"
+            exit 1
+          fi
+          python3 - "$MANIFEST" <<'PY'
+          import re, sys
+          p=sys.argv[1]
+          s=open(p,encoding="utf-8").read()
+          s=re.sub(r'android:screenOrientation="[^"]+"', '', s)
+          s=re.sub(r'(<application\\b[^>]*?)>', lambda m: (m.group(1) + (' android:icon="@drawable/cloud_auto_icon"' if 'android:icon=' not in m.group(1) else '') + '>'), s, count=1)
+          open(p,'w',encoding="utf-8").write(s)
+          PY
+
       - name: Build APK
         run: gradle -p "$PROJECT_DIR" assembleDebug
 
