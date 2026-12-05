@@ -20,6 +20,9 @@ import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.*;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.webkit.WebSettings;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
@@ -30,7 +33,23 @@ public class MainActivity extends Activity {
     private int theme = 0, gauge = 0;
     private boolean mph = false;
     private int speed = 0;
-    private TextView speedValue, speedUnit, clock, date, gpsStatus, themeLabel, gaugeLabel;
+    private TextView speedValue, speedUnit, clock, date, gpsStatus, themeLabel, gaugeLabel, adhkarText;
+    private int adhkarIndex;
+    private WebView mapWebView;
+    private final String[] adhkarList = {
+        "سبحان الله وبحمده، سبحان الله العظيم",
+        "أستغفر الله وأتوب إليه",
+        "لا إله إلا الله وحده لا شريك له",
+        "اللهم صل وسلم على نبينا محمد",
+        "سبحان الله، والحمد لله، ولا إله إلا الله، والله أكبر",
+        "لا حول ولا قوة إلا بالله",
+        "حسبي الله ونعم الوكيل",
+        "اللهم اغفر لي وارحمني واهدني وارزقني",
+        "رب اغفر لي ولوالدي وللمؤمنين",
+        "رضيت بالله رباً، وبالإسلام ديناً، وبمحمد نبياً",
+        "اللهم أنت السلام ومنك السلام تباركت يا ذا الجلال والإكرام",
+        "أستغفر الله العظيم الذي لا إله إلا هو الحي القيوم وأتوب إليه"
+    };
     private GaugeView gaugeView;
     private LocationManager locationManager;
     private LocationListener locationListener;
@@ -44,7 +63,7 @@ public class MainActivity extends Activity {
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
         prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
-        theme = prefs.getInt("theme", 0); gauge = prefs.getInt("gauge", 0); mph = prefs.getBoolean("mph", false);
+        theme = prefs.getInt("theme", 0); gauge = prefs.getInt("gauge", 0); mph = prefs.getBoolean("mph", false); adhkarIndex = prefs.getInt("adhkar_index", 0);
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
         buildDashboard(); updateClock(); requestGps();
     }
@@ -79,9 +98,15 @@ public class MainActivity extends Activity {
         gpsStatus = label("بانتظار إشارة GPS", 10, 0xFFB8C4D5, false); speedCard.addView(gpsStatus, lp(-1, 22, 0));
         card(main, speedCard, 1.05f);
 
-        LinearLayout map = col(); map.addView(label("الخرائط", 17, accent(), true), lp(-1, 35, 0));
-        map.addView(label("افتح الملاحة والبحث عن المواقع", 13, Color.WHITE, false), lp(-1, 0, 1));
-        Button mapBtn = button("فتح خرائط Google"); mapBtn.setOnClickListener(v -> openMaps()); map.addView(mapBtn, lp(-1, 45, 0));
+        LinearLayout map = col(); map.addView(label("الخرائط المدمجة", 17, accent(), true), lp(-1, 35, 0));
+        mapWebView = new WebView(this);
+        WebSettings mapSettings = mapWebView.getSettings();
+        mapSettings.setJavaScriptEnabled(true); mapSettings.setDomStorageEnabled(true);
+        mapWebView.setWebViewClient(new WebViewClient());
+        mapWebView.setBackgroundColor(0xFF101820);
+        mapWebView.loadUrl("https://www.google.com/maps");
+        map.addView(mapWebView, lp(-1, 0, 1));
+        Button mapBtn = button("فتح الملاحة الكاملة"); mapBtn.setOnClickListener(v -> openMaps()); map.addView(mapBtn, lp(-1, 42, 0));
         card(main, map, 1); root.addView(main, lp(-1, 0, 1.1f));
 
         LinearLayout infoRow = row();
@@ -89,7 +114,14 @@ public class MainActivity extends Activity {
         media.addView(label("الموسيقى والوسائط", 13, Color.WHITE, false), lp(-1, 0, 1));
         Button mediaBtn = button("فتح الموسيقى"); mediaBtn.setOnClickListener(v -> launch("android.intent.action.MUSIC_PLAYER")); media.addView(mediaBtn, lp(-1, 42, 0)); card(infoRow, media, 1);
         LinearLayout adhkar = col(); adhkar.addView(label("أذكار", 15, accent(), true), lp(-1, 30, 0));
-        adhkar.addView(label("سبحان الله وبحمده\nسبحان الله العظيم", 16, Color.WHITE, false), lp(-1, 0, 1)); card(infoRow, adhkar, 1);
+        adhkarText = label(adhkarList[adhkarIndex], 14, Color.WHITE, true);
+        adhkar.addView(adhkarText, lp(-1, 0, 1));
+        Button nextDhikr = button("الذكر التالي"); nextDhikr.setOnClickListener(v -> {
+            adhkarIndex = (adhkarIndex + 1) % adhkarList.length;
+            prefs.edit().putInt("adhkar_index", adhkarIndex).apply();
+            adhkarText.setText(adhkarList[adhkarIndex]);
+        });
+        adhkar.addView(nextDhikr, lp(-1, 36, 0)); card(infoRow, adhkar, 1);
         LinearLayout weather = col(); weather.addView(label("الطقس", 15, accent(), true), lp(-1, 30, 0));
         weather.addView(label("افتح توقعات الطقس", 13, Color.WHITE, false), lp(-1, 0, 1));
         Button weatherBtn = button("عرض الطقس"); weatherBtn.setOnClickListener(v -> openUrl("https://weather.google.com/")); weather.addView(weatherBtn, lp(-1, 42, 0)); card(infoRow, weather, 1);
@@ -161,7 +193,7 @@ public class MainActivity extends Activity {
     private void openMaps() { openUrl("https://www.google.com/maps"); }
     private void openUrl(String url) { try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); } catch (Exception e) { Toast.makeText(this,"تعذر فتح الرابط",Toast.LENGTH_SHORT).show(); } }
     private void launch(String action) { try { startActivity(new Intent(action)); } catch (Exception e) { Toast.makeText(this,"التطبيق غير متوفر",Toast.LENGTH_SHORT).show(); } }
-    @Override protected void onDestroy() { super.onDestroy(); if (locationManager != null && locationListener != null) locationManager.removeUpdates(locationListener); }
+    @Override protected void onDestroy() { super.onDestroy(); if (locationManager != null && locationListener != null) locationManager.removeUpdates(locationListener); if (mapWebView != null) mapWebView.destroy(); }
 
     private class GaugeView extends View {
         private final Paint p = new Paint(3);
