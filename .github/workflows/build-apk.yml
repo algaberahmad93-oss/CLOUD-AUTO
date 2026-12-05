@@ -52,6 +52,9 @@ jobs:
           RES="$APP_DIR/src/main/res/drawable"
           mkdir -p "$RES"
           cp assets/cloud_auto_icon.xml "$RES/cloud_auto_icon.xml"
+          JAVA_DIR="$APP_DIR/src/main/java/com/cloudauto/launcher"
+          mkdir -p "$JAVA_DIR"
+          cp MainActivity.java "$JAVA_DIR/MainActivity.java"
           if [ ! -f "$MANIFEST" ]; then
             echo "ERROR: Android app manifest not found at $MANIFEST"
             exit 1
