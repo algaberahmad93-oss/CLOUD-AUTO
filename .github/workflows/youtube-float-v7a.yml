@@ -1,0 +1,38 @@
+name: Build YT Float ARMv7 APK
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - build/youtube-float-v7a
+    paths:
+      - 'youtube-float/**'
+      - '.github/workflows/youtube-float-v7a.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install Android SDK
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Build APK
+        run: gradle -p youtube-float assembleDebug
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: YT-Float-ARMv7-debug
+          path: youtube-float/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
