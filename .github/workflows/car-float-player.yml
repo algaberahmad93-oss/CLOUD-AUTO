@@ -1,6 +1,7 @@
 name: Build Car Float Player APK
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - build/car-float-player
