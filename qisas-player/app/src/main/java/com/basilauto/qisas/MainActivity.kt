@@ -310,7 +310,7 @@ class MainActivity : Activity() {
             typeface = Typeface.create("serif", Typeface.NORMAL)
             background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
                 intArrayOf(Color.rgb(36, 83, 65), Color.rgb(10, 38, 31), Color.rgb(21, 59, 47))).apply {
-                shape = GradientDrawable.OVAL; setStroke(2.dp(), Color.rgb(174, 139, 75))
+                shape = GradientDrawable.OVAL
             }
             elevation = 10.dp().toFloat()
         }, LinearLayout.LayoutParams(88.dp(), 88.dp()))
@@ -547,11 +547,19 @@ class MainActivity : Activity() {
             val m = ((h * 60).toInt() % 1440 + 1440) % 1440
             return String.format(Locale.US, "%02d:%02d", m / 60, m % 60)
         }
-        val dawn = angle(-18.0); val sunset = angle(-0.833); val night = angle(-17.5)
+        val sunset = angle(-0.833)
+        val sunriseHour = noon - sunset
+        val sunsetHour = noon + sunset
+        val nightLength = if (sunset.isNaN()) 0.0 else (24.0 - 2.0 * sunset).coerceIn(0.0, 24.0)
+        val rawDawn = angle(-18.0)
+        val rawNight = angle(-17.5)
+        // High-latitude fallback: use one seventh of the night when twilight angles do not occur.
+        val dawn = if (rawDawn.isNaN() && !sunset.isNaN()) sunriseHour - nightLength / 7.0 else noon - rawDawn
+        val isha = if (rawNight.isNaN() && !sunset.isNaN()) sunsetHour + nightLength / 7.0 else noon + rawNight
         val asrAlt = Math.toDegrees(kotlin.math.atan(1.0 / (1.0 + kotlin.math.tan(kotlin.math.abs(lat - decl)))))
         val asr = angle(asrAlt)
-        return "الفجر " + fmt(noon-dawn) + "  الظهر " + fmt(noon) + "  العصر " + fmt(noon+asr) +
-            "\nالمغرب " + fmt(noon+sunset) + "  العشاء " + fmt(noon+night)
+        return "الفجر " + fmt(dawn) + "  الظهر " + fmt(noon) + "  العصر " + fmt(noon+asr) +
+            "\nالمغرب " + fmt(sunsetHour) + "  العشاء " + fmt(isha)
     }
 
     private fun startLibraryDownload() {
