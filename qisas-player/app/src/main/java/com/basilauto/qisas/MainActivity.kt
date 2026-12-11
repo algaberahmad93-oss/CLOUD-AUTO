@@ -5,6 +5,14 @@ import android.app.DownloadManager
 import android.content.*
 import android.net.Uri
 import android.os.*
+import android.location.Location
+import android.location.LocationListener
+import android.location.LocationManager
+import android.content.pm.PackageManager
+import android.location.Geocoder
+import java.net.HttpURLConnection
+import java.net.URL
+import org.json.JSONObject
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -46,6 +54,7 @@ class MainActivity : Activity() {
     private lateinit var duration: TextView
     private lateinit var downloadButton: TextView
     private lateinit var progressBar: ProgressBar
+    private lateinit var locationInfo: TextView
     private lateinit var list: LinearLayout
     private var seeking = false
 
@@ -91,6 +100,8 @@ class MainActivity : Activity() {
         connectPlayback()
         handler.post(progressTask)
         if (downloadId > 0) updateDownloadProgress()
+        refreshLocationInfo()
+        if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) requestPermissions(arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION), 741)
     }
 
     private fun buildInterface() {
@@ -145,6 +156,12 @@ class MainActivity : Activity() {
             LinearLayout.LayoutParams(-1, 1.dp()).apply { topMargin = 3.dp(); bottomMargin = 8.dp() })
 
         val main = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        val infoColumn = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL; setPadding(2.dp(), 4.dp(), 2.dp(), 4.dp()) }
+        locationInfo = label("الموقع: جارٍ التحديد...\nالطقس: --\n\nمواقيت الصلاة\nالفجر --:--\nالشروق --:--\nالظهر --:--\nالعصر --:--\nالمغرب --:--\nالعشاء --:--", 11f, Color.WHITE)
+        locationInfo.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+        locationInfo.setLineSpacing(5.dp().toFloat(), 1f)
+        infoColumn.addView(locationInfo, LinearLayout.LayoutParams(-1, -2))
+        main.addView(infoColumn, LinearLayout.LayoutParams(0, -2, 0.78f))
         val art = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER }
         art.addView(TextView(this).apply {
             text = "۞"; textSize = 78f; gravity = Gravity.CENTER; setTextColor(GOLD)
@@ -156,7 +173,7 @@ class MainActivity : Activity() {
             elevation = 10.dp().toFloat()
         }, LinearLayout.LayoutParams(172.dp(), 172.dp()))
         art.addView(label("حكايات وعِبر", 14f, GOLD, true).apply { gravity = Gravity.CENTER; setPadding(0, 8.dp(), 0, 0) })
-        main.addView(art, LinearLayout.LayoutParams(0, -1, 0.85f))
+        main.addView(art, LinearLayout.LayoutParams(0, -1, 0.62f))
 
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
@@ -213,6 +230,92 @@ class MainActivity : Activity() {
         root.addView(horizontal, LinearLayout.LayoutParams(-1, 76.dp()))
         setContentView(root)
         root.post { downloadButton.requestFocus() }
+    }
+
+
+    private fun refreshLocationInfo() {
+        if (Build.VERSION.SDK_INT >= 23 &&
+            checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED &&
+            checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+            locationInfo.text = "الموقع: بانتظار الإذن\nالطقس: --\n\nمواقيت الصلاة\nالفجر --:--\nالشروق --:--\nالظهر --:--\nالعصر --:--\nالمغرب --:--\nالعشاء --:--"
+            return
+        }
+        try {
+            val lm = getSystemService(LOCATION_SERVICE) as LocationManager
+            val providers = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
+            val loc = providers.mapNotNull { p -> try { lm.getLastKnownLocation(p) } catch (_: Exception) { null } }.maxByOrNull { it.time }
+            if (loc != null) loadLocationData(loc) else {
+                locationInfo.text = "الموقع: جارٍ انتظار GPS...\nالطقس: --\n\nمواقيت الصلاة\nالفجر --:--\nالشروق --:--\nالظهر --:--\nالعصر --:--\nالمغرب --:--\nالعشاء --:--"
+                val provider = providers.firstOrNull { try { lm.isProviderEnabled(it) } catch (_: Exception) { false } }
+                if (provider != null) try {
+                    lm.requestSingleUpdate(provider, object : LocationListener {
+                        override fun onLocationChanged(location: Location) { loadLocationData(location) }
+                        @Deprecated("Deprecated") override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {}
+                        override fun onProviderEnabled(provider: String) {}
+                        override fun onProviderDisabled(provider: String) {}
+                    }, Looper.getMainLooper())
+                } catch (_: Exception) {}
+            }
+        } catch (_: Exception) {
+            locationInfo.text = "تعذّر تحديد الموقع\nفعّل GPS\nمواقيت الصلاة --:--"
+        }
+    }
+
+    private fun loadLocationData(location: Location) {
+        worker.execute {
+            try {
+                val lat = location.latitude
+                val lon = location.longitude
+                var place = "موقعك الحالي"
+                try {
+                    val a = Geocoder(this, Locale.getDefault()).getFromLocation(lat, lon, 1)
+                    if (!a.isNullOrEmpty()) place = listOfNotNull(a[0].locality, a[0].subAdminArea, a[0].adminArea).distinct().joinToString("، ").ifBlank { place }
+                } catch (_: Exception) {}
+                val date = java.text.SimpleDateFormat("dd-MM-yyyy", Locale.US).format(java.util.Date())
+                val prayer = JSONObject(readUrl(URL("https://api.aladhan.com/v1/timings/" + date + "?latitude=" + lat + "&longitude=" + lon + "&method=3"))).getJSONObject("data").getJSONObject("timings")
+                val weather = JSONObject(readUrl(URL("https://api.open-meteo.com/v1/forecast?latitude=" + lat + "&longitude=" + lon + "&current=temperature_2m,weather_code&timezone=auto"))).getJSONObject("current")
+                val temp = weather.optDouble("temperature_2m", Double.NaN)
+                val code = weather.optInt("weather_code", -1)
+                val condition = when (code) {
+                    0 -> "صحو"; 1, 2 -> "غائم جزئياً"; 3 -> "غائم"
+                    45, 48 -> "ضباب"; 51, 53, 55, 61, 63, 65, 80, 81, 82 -> "مطر"
+                    71, 73, 75, 77, 85, 86 -> "ثلوج"; 95, 96, 99 -> "عواصف رعدية"
+                    else -> "غير معروف"
+                }
+                val prayers = listOf(
+                    "الفجر" to prayer.optString("Fajr", "--:--"),
+                    "الشروق" to prayer.optString("Sunrise", "--:--"),
+                    "الظهر" to prayer.optString("Dhuhr", "--:--"),
+                    "العصر" to prayer.optString("Asr", "--:--"),
+                    "المغرب" to prayer.optString("Maghrib", "--:--"),
+                    "العشاء" to prayer.optString("Isha", "--:--")
+                )
+                val now = java.text.SimpleDateFormat("HH:mm", Locale.US).format(java.util.Date())
+                val next = prayers.filter { it.first != "الشروق" }.firstOrNull { it.second.take(5) > now }?.first
+                val display = buildString {
+                    append("📍 " + place + "\n")
+                    append("☀ " + (if (temp.isNaN()) "--" else String.format(Locale.US, "%.0f°", temp)) + " • " + condition + "\n\n")
+                    append("مواقيت الصلاة\n")
+                    prayers.forEach { (name, time) -> append(if (name == next) "› " else "  "); append(name + "  " + time.take(5) + "\n") }
+                    append("\nحسب موقعك")
+                }
+                handler.post { if (!isFinishing) locationInfo.text = display }
+            } catch (_: Exception) {
+                handler.post { if (!isFinishing) locationInfo.text = "📍 موقعك الحالي\nتعذّر تحديث الطقس والمواقيت\nتحقق من الإنترنت وGPS" }
+            }
+        }
+    }
+
+    private fun readUrl(url: URL): String {
+        val c = url.openConnection() as HttpURLConnection
+        c.connectTimeout = 10000
+        c.readTimeout = 10000
+        return try { c.inputStream.bufferedReader().use { it.readText() } } finally { c.disconnect() }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 741 && grantResults.any { it == PackageManager.PERMISSION_GRANTED }) refreshLocationInfo()
     }
 
     private fun startLibraryDownload() {
