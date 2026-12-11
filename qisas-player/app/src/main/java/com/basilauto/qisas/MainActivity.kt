@@ -22,10 +22,12 @@ import java.util.Locale
 
 class MainActivity : Activity() {
     data class Episode(val title: String, val resource: String)
+    // ترتيب زمني للقصص، مع ربط كل عنوان بملف MP3 الأصلي:
+    // 003 = آدم، 002 = إدريس ونوح، 001 = إبراهيم.
     private val episodes = listOf(
-        Episode("التسجيل الصوتي الأول", "audio_001"),
-        Episode("التسجيل الصوتي الثاني", "audio_002"),
-        Episode("التسجيل الصوتي الثالث", "audio_003")
+        Episode("قصة آدم عليه السلام", "audio_003"),
+        Episode("قصة إدريس ونوح عليهما السلام", "audio_002"),
+        Episode("قصة إبراهيم عليه السلام", "audio_001")
     )
     private var controllerFuture: ListenableFuture<MediaController>? = null
     private var controller: MediaController? = null
@@ -104,7 +106,7 @@ class MainActivity : Activity() {
             background = rounded(Color.rgb(17, 49, 40), 24, Color.rgb(54, 91, 72))
             elevation = 5.dp().toFloat()
         }
-        numberView = label("التسجيل 01  /  03", 13f, GOLD, true).apply { gravity = Gravity.CENTER }
+        numberView = label("القصة 01  /  03", 13f, GOLD, true).apply { gravity = Gravity.CENTER }
         titleView = label(episodes[0].title, 23f, Color.WHITE, true).apply {
             gravity = Gravity.CENTER; setPadding(0, 5.dp(), 0, 1.dp())
         }
@@ -172,7 +174,7 @@ class MainActivity : Activity() {
                 setOnClickListener { playEpisode(index) }
             }
             tile.addView(label("♫", 20f, GOLD, true).apply { gravity = Gravity.CENTER })
-            tile.addView(label("التسجيل 0${index + 1}", 12f, Color.WHITE, true).apply { gravity = Gravity.CENTER })
+            tile.addView(label(episodes[index].title, 12f, Color.WHITE, true).apply { gravity = Gravity.CENTER })
             list.addView(tile, LinearLayout.LayoutParams(0, 64.dp(), 1f).apply {
                 marginStart = 5.dp(); marginEnd = 5.dp()
             })
@@ -225,7 +227,7 @@ class MainActivity : Activity() {
 
     private fun showEpisode() {
         titleView.text = episodes[currentIndex].title
-        numberView.text = "التسجيل 0${currentIndex + 1}  /  0${episodes.size}"
+        numberView.text = "القصة 0${currentIndex + 1}  /  0${episodes.size}"
         seekBar.progress = 0; elapsed.text = "00:00"; duration.text = "00:00"
     }
 
