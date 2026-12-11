@@ -19,14 +19,11 @@ import java.util.Locale
 
 class MainActivity : Activity() {
  data class Episode(val title:String,val resource:String)
+ // أسماء مؤقتة إلى أن يتم تحديد أسماء الحلقات الأصلية من التسجيلات.
  private val episodes=listOf(
-  Episode("قصة آدم عليه السلام","adam"),Episode("قصة نوح عليه السلام","nooh"),
-  Episode("قصة هود وصالح عليهما السلام","hood_saleh"),Episode("قصة إبراهيم عليه السلام","ibrahim"),
-  Episode("قصة لوط وشعيب وإسماعيل وإسحاق عليهم السلام","loot_shoaib_ismail_ishaq"),
-  Episode("قصة يوسف عليه السلام","yusuf"),Episode("قصة أيوب ويونس وموسى عليهم السلام","ayoub_younes_mousa"),
-  Episode("بقية قصة موسى عليه السلام","mousa_part2"),
-  Episode("قصة يوشع وداود وسليمان وزكريا ويحيى عليهم السلام","yosha_dawood_suleiman_zakaria_yahya"),
-  Episode("قصة عيسى عليه السلام","issa")
+  Episode("التسجيل 001","recording_001"),
+  Episode("التسجيل 002","recording_002"),
+  Episode("التسجيل 003","recording_003")
  )
  private var controllerFuture:ListenableFuture<MediaController>?=null
  private var controller:MediaController?=null
@@ -64,9 +61,9 @@ class MainActivity : Activity() {
    orientation=LinearLayout.VERTICAL; gravity=Gravity.CENTER; setPadding(20,18,20,18)
    background=android.graphics.drawable.GradientDrawable().apply { setColor(Color.rgb(20,55,46)); cornerRadius=22f; setStroke(1,Color.rgb(67,112,91)) }
   }
-  numberView=TextView(this).apply { text="الحلقة ١ من ١٠"; textSize=15f; gravity=Gravity.CENTER; setTextColor(Color.rgb(215,195,145)) }
+  numberView=TextView(this).apply { text="التسجيل ١ من ٣"; textSize=15f; gravity=Gravity.CENTER; setTextColor(Color.rgb(215,195,145)) }
   titleView=TextView(this).apply { text=episodes[0].title; textSize=24f; gravity=Gravity.CENTER; setTextColor(Color.WHITE); setPadding(8,12,8,18) }
-  statusView=TextView(this).apply { text="ملفات الحلقات الصوتية غير مضافة بعد."; textSize=13f; gravity=Gravity.CENTER; setTextColor(Color.rgb(205,215,208)); setPadding(4,0,4,10) }
+  statusView=TextView(this).apply { text="المكتبة جاهزة"; textSize=13f; gravity=Gravity.CENTER; setTextColor(Color.rgb(205,215,208)); setPadding(4,0,4,10) }
   panel.addView(numberView,LinearLayout.LayoutParams(-1,-2)); panel.addView(titleView,LinearLayout.LayoutParams(-1,-2)); panel.addView(statusView,LinearLayout.LayoutParams(-1,-2))
   seekBar=SeekBar(this).apply {
    progressTintList=ColorStateList.valueOf(Color.rgb(220,190,117)); thumbTintList=ColorStateList.valueOf(Color.rgb(238,216,157))
@@ -129,13 +126,13 @@ class MainActivity : Activity() {
   if(p==null){statusView.text="انتظر اتصال مشغّل الصوت.";return}
   val ep=episodes[index]
   val id=resources.getIdentifier(ep.resource,"raw",packageName)
-  if(id==0){statusView.text="ملف الصوت غير مضمّن: "+ep.resource+".mp3";p.pause();playButton.text="▶";return}
+  if(id==0){statusView.text="ملف الصوت غير مضمّن بعد: "+ep.resource+".mp3";p.pause();playButton.text="▶";return}
   val uri="android.resource://"+packageName+"/"+id
   val meta=MediaMetadata.Builder().setTitle(ep.title).setArtist("قصص الأنبياء").build()
   p.setMediaItem(MediaItem.Builder().setUri(uri).setMediaMetadata(meta).build());p.prepare();p.play()
   statusView.text="يعمل الآن"
  }
- private fun showEpisode(){titleView.text=episodes[currentIndex].title;numberView.text="الحلقة "+(currentIndex+1)+" من "+episodes.size;seekBar.progress=0;elapsed.text="00:00";duration.text="00:00"}
+ private fun showEpisode(){titleView.text=episodes[currentIndex].title;numberView.text="التسجيل "+(currentIndex+1)+" من "+episodes.size;seekBar.progress=0;elapsed.text="00:00";duration.text="00:00"}
  private fun time(ms:Long):String{val s=(ms/1000).coerceAtLeast(0);return String.format(Locale.US,"%02d:%02d",s/60,s%60)}
  override fun onDestroy(){handler.removeCallbacks(progressTask);controller?.release();controller=null;controllerFuture=null;super.onDestroy()}
 }
