@@ -34,6 +34,7 @@ class MainActivity : Activity() {
     private var currentIndex = 0
     private var downloadId = -1L
     private var polling = false
+    private var extracting = false
     private lateinit var titleView: TextView
     private lateinit var numberView: TextView
     private lateinit var statusView: TextView
@@ -241,6 +242,9 @@ class MainActivity : Activity() {
                 progressBar.progress = pct
                 statusView.text = "تنزيل المكتبة الصوتية: $pct%  •  ${formatMb(downloaded)} / ${formatMb(total)}"
             } else if (status == DownloadManager.STATUS_RUNNING) statusView.text = "جارٍ الاتصال بمصدر التسجيلات..."
+            if (status == DownloadManager.STATUS_SUCCESSFUL && !extracting && zipFile.exists()) {
+                handler.post { handleDownloadComplete(downloadId) }
+            }
             if (status == DownloadManager.STATUS_FAILED) {
                 val reason = it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON))
                 statusView.text = "فشل التنزيل (رمز $reason). اضغط تنزيل المكتبة للمحاولة مجدداً."
@@ -256,11 +260,14 @@ class MainActivity : Activity() {
         val c = manager.query(DownloadManager.Query().setFilterById(id)) ?: return
         var success = false
         c.use { if (it.moveToFirst()) success = it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS)) == DownloadManager.STATUS_SUCCESSFUL }
-        if (!success) {
-            statusView.text = "لم يكتمل التنزيل. تحقق من الإنترنت ثم أعد المحاولة."
-            downloadButton.text = "إعادة التنزيل"
+        if (!success || extracting) {
+            if (!success) {
+                statusView.text = "لم يكتمل التنزيل. تحقق من الإنترنت ثم أعد المحاولة."
+                downloadButton.text = "إعادة التنزيل"
+            }
             return
         }
+        extracting = true
         statusView.text = "اكتمل التنزيل. جارٍ تجهيز ملفات الصوت..."
         progressBar.progress = 100
         worker.execute {
@@ -275,6 +282,7 @@ class MainActivity : Activity() {
                 }
             } catch (e: Exception) {
                 handler.post {
+                    extracting = false
                     statusView.text = "تعذر فك ضغط المكتبة. أعد التنزيل بعد التأكد من المساحة."
                     downloadButton.text = "إعادة المحاولة"
                 }
