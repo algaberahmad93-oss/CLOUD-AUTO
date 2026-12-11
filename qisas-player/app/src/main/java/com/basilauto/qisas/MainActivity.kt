@@ -227,15 +227,15 @@ class MainActivity : Activity() {
         val root = LinearLayout(this).apply {
             descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
             orientation = LinearLayout.VERTICAL
-            setPadding(22.dp(), 12.dp(), 22.dp(), 10.dp())
+            setPadding(12.dp(), 5.dp(), 12.dp(), 5.dp())
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
                 intArrayOf(Color.rgb(5, 23, 20), Color.rgb(10, 39, 32), Color.rgb(5, 22, 20)))
         }
         val header = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         val brand = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        brand.addView(label("قصص الأنبياء", 24f, GOLD, true))
-        brand.addView(label("مكتبة نبيل العوضي الصوتية", 11f, MUTED))
+        brand.addView(label("الرئيسية الإسلامية", 20f, GOLD, true))
+        brand.addView(label("قصص الأنبياء • نبيل العوضي", 10f, MUTED))
         header.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
         downloadButton = TextView(this).apply {
             text = "⬇ تنزيل المكتبة"
@@ -244,7 +244,7 @@ class MainActivity : Activity() {
             setTextColor(Color.rgb(14, 39, 30))
             setPadding(15.dp(), 10.dp(), 15.dp(), 10.dp())
             background = rounded(GOLD, 22, Color.rgb(245, 220, 163))
-            minHeight = 58.dp()
+            minHeight = 42.dp()
             isFocusable = true
             isFocusableInTouchMode = true
             contentDescription = "تنزيل مكتبة قصص الأنبياء"
@@ -262,7 +262,14 @@ class MainActivity : Activity() {
             setOnClickListener { startLibraryDownload() }
         }
         header.addView(downloadButton)
-        root.addView(header, LinearLayout.LayoutParams(-1, -2))
+        root.addView(header, LinearLayout.LayoutParams(-1, 42.dp()))
+        val quickBar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        quickBar.addView(quickButton("بلوتوث") { openSystemPanel("android.settings.BLUETOOTH_SETTINGS") }, LinearLayout.LayoutParams(0, 38.dp(), 1f))
+        quickBar.addView(quickButton("واي فاي") { openSystemPanel(android.provider.Settings.ACTION_WIFI_SETTINGS) }, LinearLayout.LayoutParams(0, 38.dp(), 1f))
+        quickBar.addView(quickButton("المداخل") { openInputs() }, LinearLayout.LayoutParams(0, 38.dp(), 1f))
+        quickBar.addView(quickButton("عدادات") { showCounters() }, LinearLayout.LayoutParams(0, 38.dp(), 1f))
+        quickBar.addView(quickButton("تعيين HOME") { openHomeSettings() }, LinearLayout.LayoutParams(0, 38.dp(), 1.2f))
+        root.addView(quickBar, LinearLayout.LayoutParams(-1, 40.dp()))
         val dashboard = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(0, 7.dp(), 0, 5.dp()) }
         val clockCard = dashboardCard()
         clockView = label("--:--", 28f, GOLD, true).apply { gravity = Gravity.CENTER }
@@ -271,20 +278,20 @@ class MainActivity : Activity() {
         clockCard.addView(clockView)
         clockCard.addView(dateView)
         clockCard.addView(statsView)
-        dashboard.addView(clockCard, LinearLayout.LayoutParams(0, 78.dp(), 0.9f))
+        dashboard.addView(clockCard, LinearLayout.LayoutParams(0, 62.dp(), 0.9f))
         val prayerCard = dashboardCard()
         prayerCard.addView(label("مواقيت الصلاة • حسب الموقع", 11f, GOLD, true).apply { gravity = Gravity.CENTER })
         prayerView = label("اضغط للسماح بالموقع", 11f, Color.WHITE, true).apply { gravity = Gravity.CENTER; maxLines = 3 }
         prayerCard.addView(prayerView, LinearLayout.LayoutParams(-1, 0, 1f))
         prayerCard.isFocusable = true
         prayerCard.setOnClickListener { requestPrayerLocation() }
-        dashboard.addView(prayerCard, LinearLayout.LayoutParams(0, 78.dp(), 1.6f).apply { marginStart = 7.dp() })
+        dashboard.addView(prayerCard, LinearLayout.LayoutParams(0, 62.dp(), 1.6f).apply { marginStart = 7.dp() })
         root.addView(dashboard, LinearLayout.LayoutParams(-1, -2))
-        duaView = label("دعاء 1 من 110: " + duas[0], 13f, Color.WHITE, true).apply {
+        duaView = label(duas[0], 12f, Color.WHITE, true).apply {
             gravity = Gravity.CENTER; setPadding(10.dp(), 5.dp(), 10.dp(), 5.dp())
-            background = rounded(Color.argb(110, 29, 65, 53), 13, Color.rgb(115, 145, 111)); maxLines = 2
+            background = rounded(Color.argb(28, 255, 255, 255), 10, Color.TRANSPARENT); maxLines = 2
         }
-        root.addView(duaView, LinearLayout.LayoutParams(-1, 45.dp()).apply { bottomMargin = 4.dp() })
+        root.addView(duaView, LinearLayout.LayoutParams(-1, 34.dp()).apply { bottomMargin = 1.dp() })
         progressBar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 100; progress = 0
             progressTintList = android.content.res.ColorStateList.valueOf(GOLD)
@@ -292,7 +299,7 @@ class MainActivity : Activity() {
         }
         root.addView(progressBar, LinearLayout.LayoutParams(-1, 5.dp()).apply { topMargin = 8.dp() })
         statusView = label("اضغط «تنزيل المكتبة» لتحميل القصص وحفظها للاستماع دون إنترنت", 11f, MUTED)
-        root.addView(statusView, LinearLayout.LayoutParams(-1, 25.dp()))
+        root.addView(statusView, LinearLayout.LayoutParams(-1, 18.dp()))
         root.addView(View(this).apply { setBackgroundColor(Color.rgb(42, 79, 65)) },
             LinearLayout.LayoutParams(-1, 1.dp()).apply { topMargin = 3.dp(); bottomMargin = 8.dp() })
 
@@ -306,21 +313,21 @@ class MainActivity : Activity() {
                 shape = GradientDrawable.OVAL; setStroke(2.dp(), Color.rgb(174, 139, 75))
             }
             elevation = 10.dp().toFloat()
-        }, LinearLayout.LayoutParams(172.dp(), 172.dp()))
-        art.addView(label("حكايات وعِبر", 14f, GOLD, true).apply { gravity = Gravity.CENTER; setPadding(0, 8.dp(), 0, 0) })
+        }, LinearLayout.LayoutParams(88.dp(), 88.dp()))
+        art.addView(label("حكايات وعِبر", 11f, GOLD, true).apply { gravity = Gravity.CENTER; setPadding(0, 2.dp(), 0, 0) })
         main.addView(art, LinearLayout.LayoutParams(0, -1, 0.85f))
 
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
-            setPadding(18.dp(), 12.dp(), 18.dp(), 10.dp())
-            background = rounded(Color.rgb(17, 49, 40), 22, Color.rgb(54, 91, 72))
-            elevation = 5.dp().toFloat()
+            setPadding(8.dp(), 4.dp(), 8.dp(), 3.dp())
+            background = rounded(Color.argb(25, 255, 255, 255), 12, Color.TRANSPARENT)
+            elevation = 0f
         }
         numberView = label("المكتبة الصوتية", 12f, GOLD, true).apply { gravity = Gravity.CENTER }
-        titleView = label("أهلاً بك في قصص الأنبياء", 22f, Color.WHITE, true).apply { gravity = Gravity.CENTER; setPadding(0, 5.dp(), 0, 3.dp()) }
+        titleView = label("أهلاً بك في قصص الأنبياء", 16f, Color.WHITE, true).apply { gravity = Gravity.CENTER; setPadding(0, 5.dp(), 0, 3.dp()) }
         card.addView(numberView, LinearLayout.LayoutParams(-1, -2))
         card.addView(titleView, LinearLayout.LayoutParams(-1, -2))
-        card.addView(label("اختر قصة من القائمة للاستماع", 11f, MUTED).apply { gravity = Gravity.CENTER })
+        card.addView(label("اختر قصة للاستماع", 9f, MUTED).apply { gravity = Gravity.CENTER })
         seekBar = SeekBar(this).apply {
             progressTintList = android.content.res.ColorStateList.valueOf(GOLD)
             thumbTintList = android.content.res.ColorStateList.valueOf(Color.rgb(246, 220, 160))
@@ -331,15 +338,15 @@ class MainActivity : Activity() {
                 override fun onStopTrackingTouch(bar: SeekBar) { controller?.seekTo(bar.progress.toLong()); seeking = false }
             })
         }
-        card.addView(seekBar, LinearLayout.LayoutParams(-1, 32.dp()))
+        card.addView(seekBar, LinearLayout.LayoutParams(-1, 20.dp()))
         val times = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_LTR }
         elapsed = label("00:00", 10f, MUTED)
         duration = label("00:00", 10f, MUTED).apply { gravity = Gravity.END }
         times.addView(elapsed, LinearLayout.LayoutParams(0, -2, 1f))
         times.addView(duration, LinearLayout.LayoutParams(0, -2, 1f))
-        card.addView(times)
+        // إخفاء مدد التسجيلات لتوفير مساحة للواجهة
         val controls = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; layoutDirection = View.LAYOUT_DIRECTION_LTR; setPadding(0, 7.dp(), 0, 2.dp()) }
-        controls.addView(roundControl("⏮", 48, false) { playEpisode(currentIndex - 1) })
+        controls.addView(roundControl("⏮", 38, false) { playEpisode(currentIndex - 1) })
         controls.addView(space(14))
         playButton = roundControl("▶", 66, true) {
             val p = controller
@@ -350,7 +357,7 @@ class MainActivity : Activity() {
         }
         controls.addView(playButton)
         controls.addView(space(14))
-        controls.addView(roundControl("⏭", 48, false) { playEpisode(currentIndex + 1) })
+        controls.addView(roundControl("⏭", 38, false) { playEpisode(currentIndex + 1) })
         card.addView(controls)
         main.addView(card, LinearLayout.LayoutParams(0, -1, 1.55f))
         root.addView(main, LinearLayout.LayoutParams(-1, 0, 1f))
@@ -358,15 +365,15 @@ class MainActivity : Activity() {
         val listHeader = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(2.dp(), 8.dp(), 2.dp(), 6.dp()) }
         listHeader.addView(label("حلقات المكتبة", 14f, Color.WHITE, true), LinearLayout.LayoutParams(0, -2, 1f))
         listHeader.addView(label("اسحب جانبياً لاستعراض الحلقات", 10f, MUTED))
-        root.addView(listHeader)
+        root.addView(listHeader, LinearLayout.LayoutParams(-1, 24.dp()))
         val horizontal = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = true; setFillViewport(false) }
         list = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
         horizontal.addView(list)
-        root.addView(horizontal, LinearLayout.LayoutParams(-1, 76.dp()))
-        root.addView(label("تطبيقات الشاشة", 12f, GOLD, true).apply { setPadding(3.dp(), 4.dp(), 3.dp(), 1.dp()) })
+        root.addView(horizontal, LinearLayout.LayoutParams(-1, 58.dp()))
+        root.addView(label("تطبيقاتك", 10f, GOLD, true).apply { setPadding(3.dp(), 1.dp(), 3.dp(), 0.dp()) })
         val appScroll = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false }
         appScroll.addView(buildAppDock())
-        root.addView(appScroll, LinearLayout.LayoutParams(-1, 80.dp()))
+        root.addView(appScroll, LinearLayout.LayoutParams(-1, 58.dp()))
         setContentView(root)
         refreshDashboard()
         requestPrayerLocation()
@@ -374,23 +381,61 @@ class MainActivity : Activity() {
     }
 
 
+
+    private fun quickButton(textValue: String, action: () -> Unit): TextView =
+        TextView(this).apply {
+            text = textValue; textSize = 10f; gravity = Gravity.CENTER
+            setTextColor(Color.WHITE); isFocusable = true; isFocusableInTouchMode = true
+            setPadding(2.dp(), 2.dp(), 2.dp(), 2.dp())
+            background = rounded(Color.argb(35, 255, 255, 255), 9, Color.TRANSPARENT)
+            setOnFocusChangeListener { v, focused ->
+                v.background = rounded(if (focused) Color.argb(100, 224, 190, 119) else Color.argb(35, 255, 255, 255), 9, Color.TRANSPARENT)
+                v.scaleX = if (focused) 1.05f else 1f; v.scaleY = if (focused) 1.05f else 1f
+            }
+            setOnClickListener { action() }
+        }
+
+    private fun openSystemPanel(action: String) {
+        try { startActivity(Intent(action)) } catch (_: Exception) {
+            try { startActivity(Intent(android.provider.Settings.ACTION_SETTINGS)) } catch (_: Exception) {}
+        }
+    }
+
+    private fun openInputs() {
+        for (action in listOf("android.settings.HDMI_SETTINGS", "android.settings.TV_INPUT_SETTINGS", "android.settings.SETTINGS")) {
+            try { startActivity(Intent(action)); return } catch (_: Exception) {}
+        }
+    }
+
+    private fun openHomeSettings() {
+        try { startActivity(Intent(android.provider.Settings.ACTION_HOME_SETTINGS)) }
+        catch (_: Exception) { openSystemPanel(android.provider.Settings.ACTION_SETTINGS) }
+    }
+
+    private fun showCounters() {
+        val completed = getSharedPreferences("qisas", MODE_PRIVATE).getInt("completed_count", 0)
+        android.app.AlertDialog.Builder(this).setTitle("عدادات المكتبة")
+            .setMessage("عدد التسجيلات المتوفرة: ${episodes.size}\nعدد القصص المكتملة: $completed")
+            .setPositiveButton("إغلاق", null).show()
+    }
+
     private fun dashboardCard() = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
         setPadding(8.dp(), 5.dp(), 8.dp(), 5.dp())
-        background = rounded(Color.argb(145, 20, 52, 43), 15, Color.rgb(83, 125, 99))
+        background = rounded(Color.argb(25, 255, 255, 255), 8, Color.TRANSPARENT)
     }
 
     private fun buildAppDock(): LinearLayout {
         val dock = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
         val apps = packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
             .filter { it.activityInfo.packageName != packageName }
-            .sortedBy { it.loadLabel(packageManager).toString() }.take(12)
+            .sortedBy { it.loadLabel(packageManager).toString() }
         apps.forEach { info ->
             val tile = TextView(this).apply {
                 text = info.loadLabel(packageManager).toString(); textSize = 10f; gravity = Gravity.CENTER; maxLines = 2
                 setTextColor(Color.WHITE); setPadding(5.dp(), 4.dp(), 5.dp(), 3.dp())
                 isFocusable = true; isFocusableInTouchMode = true
-                val appIcon = info.loadIcon(packageManager); appIcon.setBounds(0, 0, 29.dp(), 29.dp())
+                val appIcon = info.loadIcon(packageManager); appIcon.setBounds(0, 0, 25.dp(), 25.dp())
                 setCompoundDrawables(null, appIcon, null, null); compoundDrawablePadding = 3.dp()
                 background = rounded(Color.rgb(25, 57, 48), 12, Color.rgb(70, 111, 87))
                 setOnFocusChangeListener { v, focused ->
@@ -399,7 +444,7 @@ class MainActivity : Activity() {
                 }
                 setOnClickListener { packageManager.getLaunchIntentForPackage(info.activityInfo.packageName)?.let { try { startActivity(it) } catch (_: Exception) {} } }
             }
-            dock.addView(tile, LinearLayout.LayoutParams(74.dp(), 72.dp()).apply { marginStart = 4.dp(); marginEnd = 4.dp() })
+            dock.addView(tile, LinearLayout.LayoutParams(68.dp(), 54.dp()).apply { marginStart = 4.dp(); marginEnd = 4.dp() })
         }
         return dock
     }
@@ -414,7 +459,7 @@ class MainActivity : Activity() {
         dateView.text = SimpleDateFormat("EEEE، d MMMM yyyy", Locale("ar")).format(now)
         val completed = getSharedPreferences("qisas", MODE_PRIVATE).getInt("completed_count", 0)
         statsView.text = episodes.size.toString() + " قصة • " + completed + " مكتملة"
-        duaView.text = "دعاء " + (duaIndex + 1) + " من 110: " + duas[duaIndex]
+        duaView.text = duas[duaIndex]
         duaIndex = (duaIndex + 1) % duas.size
         prayerLocation?.let { prayerView.text = calculatePrayerTimes(it.latitude, it.longitude) }
     }
@@ -665,7 +710,7 @@ class MainActivity : Activity() {
             }
             tile.addView(label("♫", 18f, GOLD, true).apply { gravity = Gravity.CENTER })
             tile.addView(label(ep.title, 11f, Color.WHITE, true).apply { gravity = Gravity.CENTER; maxLines = 2 })
-            list.addView(tile, LinearLayout.LayoutParams(190.dp(), 82.dp()).apply { marginStart = 8.dp(); marginEnd = 8.dp() })
+            list.addView(tile, LinearLayout.LayoutParams(142.dp(), 52.dp()).apply { marginStart = 8.dp(); marginEnd = 8.dp() })
         }
         if (episodes.isNotEmpty()) {
             numberView.text = "${episodes.size} تسجيلاً صوتياً"
@@ -752,7 +797,7 @@ class MainActivity : Activity() {
             }
             setOnClickListener { action() }; layoutParams = LinearLayout.LayoutParams(size.dp(), size.dp())
         }
-    private fun rounded(color: Int, radius: Int, stroke: Int) = GradientDrawable().apply { setColor(color); cornerRadius = radius.dp().toFloat(); setStroke(1.dp(), stroke) }
+    private fun rounded(color: Int, radius: Int, stroke: Int) = GradientDrawable().apply { setColor(color); cornerRadius = radius.dp().toFloat(); if (stroke != Color.TRANSPARENT) setStroke(1.dp(), stroke) }
     private fun space(width: Int) = View(this).apply { layoutParams = LinearLayout.LayoutParams(width.dp(), 1) }
     private fun Int.dp() = (this * resources.displayMetrics.density).toInt()
     private fun time(ms: Long): String { val s = (ms / 1000).coerceAtLeast(0); return String.format(Locale.US, "%02d:%02d", s / 60, s % 60) }
