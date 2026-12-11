@@ -1,0 +1,1 @@
+Rebuild the simplified standard audio player: previous, play/pause, stop, next, and seek progress bar. Theme/mode/stats option row removed.
