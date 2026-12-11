@@ -1,7 +1,7 @@
 name: Build Qisas Al Anbiya APK
 on:
   push:
-    branches: [ feature/qisas-android-tv ]
+    branches: [ feature/qisas-islamic-launcher ]
     paths:
       - 'qisas-player/**'
       - '.github/workflows/build-qisas-player.yml'
