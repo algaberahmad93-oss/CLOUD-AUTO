@@ -211,7 +211,7 @@ class MainActivity : Activity() {
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
             setPadding(18.dp(), 12.dp(), 18.dp(), 10.dp())
-            background = rounded(Color.argb(142, 20, 52, 43), 22, Color.argb(190, accentColor))
+            background = rounded(Color.argb(142, 20, 52, 43), 22, Color.argb(190, Color.red(accentColor), Color.green(accentColor), Color.blue(accentColor)))
             elevation = 5.dp().toFloat()
         }
         numberView = label("المكتبة الصوتية", 12f, accentColor, true).apply { gravity = Gravity.CENTER }
@@ -407,7 +407,7 @@ class MainActivity : Activity() {
             val tile = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
                 setPadding(10.dp(), 7.dp(), 10.dp(), 7.dp())
-                background = rounded(if (index == currentIndex) Color.argb(190, 44, 83, 62) else Color.argb(105, 14, 43, 35), 13, if (index == currentIndex) accentColor else Color.argb(120, accentColor))
+                background = rounded(if (index == currentIndex) Color.argb(190, 44, 83, 62) else Color.argb(105, 14, 43, 35), 13, if (index == currentIndex) accentColor else Color.argb(120, Color.red(accentColor), Color.green(accentColor), Color.blue(accentColor)))
                 setOnClickListener { playEpisode(index) }
             }
             tile.addView(label("♫", 18f, accentColor, true).apply { gravity = Gravity.CENTER })
@@ -512,7 +512,7 @@ class MainActivity : Activity() {
     private fun refreshTileSelection() {
         for (i in 0 until list.childCount) {
             val tile = list.getChildAt(i)
-            tile.background = rounded(if (i == currentIndex) Color.argb(190, 44, 83, 62) else Color.argb(105, 14, 43, 35), 13, if (i == currentIndex) accentColor else Color.argb(120, accentColor))
+            tile.background = rounded(if (i == currentIndex) Color.argb(190, 44, 83, 62) else Color.argb(105, 14, 43, 35), 13, if (i == currentIndex) accentColor else Color.argb(120, Color.red(accentColor), Color.green(accentColor), Color.blue(accentColor)))
         }
     }
 
