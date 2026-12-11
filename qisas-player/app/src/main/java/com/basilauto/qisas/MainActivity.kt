@@ -114,6 +114,21 @@ class MainActivity : Activity() {
             setTextColor(Color.rgb(14, 39, 30))
             setPadding(15.dp(), 10.dp(), 15.dp(), 10.dp())
             background = rounded(GOLD, 22, Color.rgb(245, 220, 163))
+            minHeight = 58.dp()
+            isFocusable = true
+            isFocusableInTouchMode = true
+            contentDescription = "تنزيل مكتبة قصص الأنبياء"
+            setOnFocusChangeListener { v, focused ->
+                background = rounded(
+                    if (focused) Color.rgb(255, 224, 145) else GOLD,
+                    22,
+                    if (focused) Color.WHITE else Color.rgb(245, 220, 163)
+                )
+                setTextColor(Color.rgb(14, 39, 30))
+                v.scaleX = if (focused) 1.06f else 1f
+                v.scaleY = if (focused) 1.06f else 1f
+                v.elevation = if (focused) 14.dp().toFloat() else 4.dp().toFloat()
+            }
             setOnClickListener { startLibraryDownload() }
         }
         header.addView(downloadButton)
@@ -197,6 +212,7 @@ class MainActivity : Activity() {
         horizontal.addView(list)
         root.addView(horizontal, LinearLayout.LayoutParams(-1, 76.dp()))
         setContentView(root)
+        root.post { downloadButton.requestFocus() }
     }
 
     private fun startLibraryDownload() {
@@ -373,15 +389,20 @@ class MainActivity : Activity() {
                 isFocusable = true
                 isClickable = true
                 setOnFocusChangeListener { v, focused ->
-                    v.background = rounded(if (focused || index == currentIndex) Color.rgb(44, 83, 62) else Color.rgb(14, 43, 35), 13, if (focused || index == currentIndex) GOLD else Color.rgb(39, 75, 61))
-                    v.scaleX = if (focused) 1.04f else 1f
-                    v.scaleY = if (focused) 1.04f else 1f
+                    v.background = GradientDrawable().apply {
+                        setColor(if (focused || index == currentIndex) Color.rgb(44, 83, 62) else Color.rgb(14, 43, 35))
+                        cornerRadius = 13.dp().toFloat()
+                        setStroke(if (focused) 3.dp() else 1.dp(), if (focused) Color.WHITE else if (index == currentIndex) GOLD else Color.rgb(39, 75, 61))
+                    }
+                    v.scaleX = if (focused) 1.08f else 1f
+                    v.scaleY = if (focused) 1.08f else 1f
+                    v.elevation = if (focused) 12.dp().toFloat() else 2.dp().toFloat()
                 }
                 setOnClickListener { playEpisode(index) }
             }
             tile.addView(label("♫", 18f, GOLD, true).apply { gravity = Gravity.CENTER })
             tile.addView(label(ep.title, 11f, Color.WHITE, true).apply { gravity = Gravity.CENTER; maxLines = 2 })
-            list.addView(tile, LinearLayout.LayoutParams(150.dp(), 66.dp()).apply { marginStart = 5.dp(); marginEnd = 5.dp() })
+            list.addView(tile, LinearLayout.LayoutParams(190.dp(), 82.dp()).apply { marginStart = 8.dp(); marginEnd = 8.dp() })
         }
         if (episodes.isNotEmpty()) {
             numberView.text = "${episodes.size} تسجيلاً صوتياً"
@@ -450,10 +471,22 @@ class MainActivity : Activity() {
         TextView(this).apply { this.text = text; textSize = size; setTextColor(color); if (bold) setTypeface(typeface, Typeface.BOLD); gravity = Gravity.CENTER_VERTICAL; includeFontPadding = false }
     private fun roundControl(symbol: String, size: Int, primary: Boolean, action: () -> Unit): TextView =
         TextView(this).apply {
-            text = symbol; isFocusable = true; textSize = if (primary) 27f else 20f; gravity = Gravity.CENTER
+            text = symbol; isFocusable = true; isFocusableInTouchMode = true; textSize = if (primary) 30f else 23f; gravity = Gravity.CENTER
+            contentDescription = when (symbol) { "▶" -> "تشغيل أو إيقاف مؤقت"; "⏮" -> "القصة السابقة"; "⏭" -> "القصة التالية"; else -> symbol }
             setTextColor(if (primary) Color.rgb(14, 39, 30) else Color.WHITE)
             background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(if (primary) GOLD else Color.rgb(38, 83, 65)); if (primary) setStroke(2.dp(), Color.rgb(244, 220, 163)) }
             elevation = if (primary) 7.dp().toFloat() else 2.dp().toFloat()
+            setOnFocusChangeListener { v, focused ->
+                background = GradientDrawable().apply {
+                    shape = GradientDrawable.OVAL
+                    setColor(if (focused) Color.rgb(255, 224, 145) else if (primary) GOLD else Color.rgb(38, 83, 65))
+                    setStroke(if (focused) 3.dp() else if (primary) 2.dp() else 1.dp(), if (focused) Color.WHITE else Color.rgb(244, 220, 163))
+                }
+                setTextColor(if (focused || primary) Color.rgb(14, 39, 30) else Color.WHITE)
+                v.scaleX = if (focused) 1.12f else 1f
+                v.scaleY = if (focused) 1.12f else 1f
+                v.elevation = if (focused) 14.dp().toFloat() else 3.dp().toFloat()
+            }
             setOnClickListener { action() }; layoutParams = LinearLayout.LayoutParams(size.dp(), size.dp())
         }
     private fun rounded(color: Int, radius: Int, stroke: Int) = GradientDrawable().apply { setColor(color); cornerRadius = radius.dp().toFloat(); setStroke(1.dp(), stroke) }
