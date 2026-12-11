@@ -5,6 +5,15 @@ import android.app.DownloadManager
 import android.content.*
 import android.net.Uri
 import android.os.*
+import android.Manifest
+import android.content.pm.PackageManager
+import android.location.Location
+import android.location.LocationListener
+import android.location.LocationManager
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.TimeZone
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -49,6 +58,116 @@ class MainActivity : Activity() {
     private lateinit var list: LinearLayout
     private var seeking = false
 
+    private lateinit var clockView: TextView
+    private lateinit var dateView: TextView
+    private lateinit var prayerView: TextView
+    private lateinit var duaView: TextView
+    private lateinit var statsView: TextView
+    private var prayerLocation: Location? = null
+    private var duaIndex = 0
+    private val duas = listOf(
+        "اللهم اغفر لي وارحمني واهدني وعافني وارزقني",
+        "ربنا آتنا في الدنيا حسنة وفي الآخرة حسنة وقنا عذاب النار",
+        "رب اشرح لي صدري ويسر لي أمري",
+        "رب زدني علماً وارزقني فهماً",
+        "اللهم أعني على ذكرك وشكرك وحسن عبادتك",
+        "اللهم إني أسألك الهدى والتقى والعفاف والغنى",
+        "يا مقلب القلوب ثبت قلبي على دينك",
+        "اللهم مصرف القلوب صرف قلوبنا على طاعتك",
+        "رب اغفر لي ولوالدي وللمؤمنين يوم يقوم الحساب",
+        "ربنا لا تزغ قلوبنا بعد إذ هديتنا وهب لنا من لدنك رحمة",
+        "ربنا ظلمنا أنفسنا وإن لم تغفر لنا وترحمنا لنكونن من الخاسرين",
+        "رب إني لما أنزلت إلي من خير فقير",
+        "رب هب لي من لدنك ذرية طيبة إنك سميع الدعاء",
+        "رب اجعلني مقيم الصلاة ومن ذريتي ربنا وتقبل دعاء",
+        "ربنا أفرغ علينا صبراً وتوفنا مسلمين",
+        "اللهم إني أسألك العفو والعافية في الدنيا والآخرة",
+        "اللهم استر عوراتي وآمن روعاتي",
+        "اللهم احفظني من بين يدي ومن خلفي وعن يميني وعن شمالي",
+        "اللهم إني أعوذ بك من الهم والحزن والعجز والكسل",
+        "اللهم إني أعوذ بك من غلبة الدين وقهر الرجال",
+        "اللهم ارزقني قلباً سليماً ولساناً صادقاً وعملاً متقبلاً",
+        "اللهم اجعل القرآن ربيع قلبي ونور صدري وجلاء حزني",
+        "اللهم أصلح لي ديني الذي هو عصمة أمري وأصلح لي دنياي",
+        "اللهم أحسن عاقبتنا في الأمور كلها",
+        "ربنا هب لنا من أزواجنا وذرياتنا قرة أعين",
+        "رب اغفر وارحم وأنت خير الراحمين",
+        "ربنا عليك توكلنا وإليك أنبنا وإليك المصير",
+        "اللهم إني أسألك علماً نافعاً ورزقاً طيباً وعملاً متقبلاً",
+        "اللهم بارك لنا فيما رزقتنا وقنا عذاب النار",
+        "اللهم اهدني وسددني",
+        "اللهم إني أسألك حبك وحب من يحبك",
+        "اللهم اجعلني من التوابين واجعلني من المتطهرين",
+        "اللهم طهر قلبي من النفاق وعملي من الرياء ولساني من الكذب",
+        "اللهم إني أسألك الجنة وأعوذ بك من النار",
+        "ربنا تقبل منا إنك أنت السميع العليم",
+        "اللهم اغفر لي خطيئتي وجهلي وإسرافي في أمري",
+        "اللهم قني عذابك يوم تبعث عبادك",
+        "اللهم إني أسألك الثبات في الأمر والعزيمة على الرشد",
+        "اللهم اجعل خير عمري آخره وخير عملي خواتمه",
+        "اللهم ارزقني حسن الخاتمة",
+        "اللهم اجعلني لك شاكراً لك ذاكراً لك مطواعاً",
+        "رب أعوذ بك من همزات الشياطين",
+        "ربنا اصرف عنا عذاب جهنم إن عذابها كان غراماً",
+        "ربنا اغفر لنا ذنوبنا وإسرافنا في أمرنا وثبت أقدامنا",
+        "اللهم إني أعوذ بك من زوال نعمتك وتحول عافيتك",
+        "اللهم اقسم لنا من خشيتك ما تحول به بيننا وبين معصيتك",
+        "اللهم متعنا بأسماعنا وأبصارنا وقواتنا ما أحييتنا",
+        "اللهم اجعل الحياة زيادة لنا في كل خير",
+        "اللهم إني أسألك الهدى والسداد",
+        "ربنا أتمم لنا نورنا واغفر لنا إنك على كل شيء قدير",
+        "اللهم إني أعوذ بك من قلب لا يخشع ومن دعاء لا يسمع",
+        "اللهم إني أسألك من الخير كله عاجله وآجله",
+        "اللهم إني أعوذ بك من الشر كله عاجله وآجله",
+        "اللهم ألهمني رشدي وأعذني من شر نفسي",
+        "اللهم اجعلني هيناً ليناً قريباً من الخير",
+        "اللهم ارزقني الإخلاص في القول والعمل",
+        "اللهم اجعل عملي صالحاً واجعله لوجهك خالصاً",
+        "اللهم لا تكلني إلى نفسي طرفة عين",
+        "ربنا لا تحملنا ما لا طاقة لنا به واعف عنا واغفر لنا وارحمنا",
+        "ربنا أفرغ علينا صبراً وثبت أقدامنا وانصرنا",
+        "اللهم اجبر كسري ويسر أمري واشرح صدري",
+        "اللهم فرج هم المهمومين ونفس كرب المكروبين",
+        "اللهم اشف مرضانا وارحم موتانا وعاف مبتلانا",
+        "اللهم احفظ أهلنا وأحبابنا من كل سوء",
+        "اللهم اجعل بيوتنا عامرة بالإيمان والسكينة",
+        "اللهم ارزقنا بر الوالدين وصلة الأرحام",
+        "اللهم جنبنا الفتن ما ظهر منها وما بطن",
+        "اللهم اكفنا بحلالك عن حرامك وأغننا بفضلك عمن سواك",
+        "اللهم اقض عنا الدين وأغننا من الفقر",
+        "اللهم ارزقنا صحبة الصالحين",
+        "اللهم اجعلنا من أهل القرآن الذين هم أهلك وخاصتك",
+        "اللهم اجعلنا ممن طال عمره وحسن عمله",
+        "اللهم اهد قلوبنا وسدد ألسنتنا وأصلح أعمالنا",
+        "اللهم ارزقنا لذة النظر إلى وجهك والشوق إلى لقائك",
+        "اللهم إنا نسألك رضاك والجنة ونعوذ بك من سخطك والنار",
+        "اللهم اجعلنا من عبادك الصابرين الشاكرين",
+        "اللهم ارزقنا توبة نصوحاً قبل الموت",
+        "اللهم هون علينا سكرات الموت",
+        "اللهم ثبتنا عند السؤال واجعل قبورنا روضة من رياض الجنة",
+        "اللهم آتنا كتابنا بأيماننا ويسر حسابنا",
+        "اللهم اسقنا من حوض نبيك شربة لا نظمأ بعدها أبداً",
+        "اللهم ظلنا في ظلك يوم لا ظل إلا ظلك",
+        "اللهم اجعلنا من الفائزين يوم القيامة",
+        "اللهم ارزقنا الفردوس الأعلى بغير حساب",
+        "ربنا آمنا فاغفر لنا وارحمنا وأنت خير الراحمين",
+        "اللهم اجعلنا مفاتيح للخير مغاليق للشر",
+        "اللهم حبب إلينا الإيمان وزينه في قلوبنا",
+        "اللهم كره إلينا الكفر والفسوق والعصيان",
+        "اللهم اجعلنا من الراشدين",
+        "اللهم ارزقنا الصدق في السر والعلن",
+        "اللهم طيب ألسنتنا بذكرك وقلوبنا بخشيتك",
+        "اللهم اجعلنا ممن يستمعون القول فيتبعون أحسنه",
+        "اللهم ارزقنا قناعة لا تنفد ونعمة لا تزول",
+        "اللهم بارك في أوقاتنا وأعمالنا وأرزاقنا",
+        "اللهم اجعل هذا اليوم شاهداً لنا لا علينا",
+        "اللهم اغفر للمسلمين والمسلمات والمؤمنين والمؤمنات",
+        "اللهم إنا نسألك العفو والعافية والمعافاة الدائمة",
+        "اللهم صل وسلم على نبينا محمد وعلى آله وصحبه",
+        "سبحانك اللهم وبحمدك أشهد أن لا إله إلا أنت أستغفرك وأتوب إليك",
+        "ربنا تقبل دعاء إنك سميع قريب مجيب"
+    )
+
     private val audioDir: File get() = File(getExternalFilesDir(Environment.DIRECTORY_MUSIC) ?: filesDir, "QisasAudio")
     private val zipDir: File get() = File(getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: filesDir, "Qisas")
     private val zipFile: File get() = File(zipDir, "al3awadi-qasas-anbiya.zip")
@@ -90,6 +209,7 @@ class MainActivity : Activity() {
         refreshEpisodes()
         connectPlayback()
         handler.post(progressTask)
+        handler.post(dashboardTask)
         if (downloadId > 0) updateDownloadProgress()
     }
 
@@ -133,6 +253,28 @@ class MainActivity : Activity() {
         }
         header.addView(downloadButton)
         root.addView(header, LinearLayout.LayoutParams(-1, -2))
+        val dashboard = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(0, 7.dp(), 0, 5.dp()) }
+        val clockCard = dashboardCard()
+        clockView = label("--:--", 28f, GOLD, true).apply { gravity = Gravity.CENTER }
+        dateView = label("التاريخ", 11f, MUTED, true).apply { gravity = Gravity.CENTER }
+        statsView = label("0 قصة • 0 مكتملة", 10f, GOLD, true).apply { gravity = Gravity.CENTER }
+        clockCard.addView(clockView)
+        clockCard.addView(dateView)
+        clockCard.addView(statsView)
+        dashboard.addView(clockCard, LinearLayout.LayoutParams(0, 78.dp(), 0.9f))
+        val prayerCard = dashboardCard()
+        prayerCard.addView(label("مواقيت الصلاة • حسب الموقع", 11f, GOLD, true).apply { gravity = Gravity.CENTER })
+        prayerView = label("اضغط للسماح بالموقع", 11f, Color.WHITE, true).apply { gravity = Gravity.CENTER; maxLines = 3 }
+        prayerCard.addView(prayerView, LinearLayout.LayoutParams(-1, 0, 1f))
+        prayerCard.isFocusable = true
+        prayerCard.setOnClickListener { requestPrayerLocation() }
+        dashboard.addView(prayerCard, LinearLayout.LayoutParams(0, 78.dp(), 1.6f).apply { marginStart = 7.dp() })
+        root.addView(dashboard, LinearLayout.LayoutParams(-1, -2))
+        duaView = label("دعاء 1 من 110: " + duas[0], 13f, Color.WHITE, true).apply {
+            gravity = Gravity.CENTER; setPadding(10.dp(), 5.dp(), 10.dp(), 5.dp())
+            background = rounded(Color.argb(110, 29, 65, 53), 13, Color.rgb(115, 145, 111)); maxLines = 2
+        }
+        root.addView(duaView, LinearLayout.LayoutParams(-1, 45.dp()).apply { bottomMargin = 4.dp() })
         progressBar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 100; progress = 0
             progressTintList = android.content.res.ColorStateList.valueOf(GOLD)
@@ -211,8 +353,119 @@ class MainActivity : Activity() {
         list = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
         horizontal.addView(list)
         root.addView(horizontal, LinearLayout.LayoutParams(-1, 76.dp()))
+        root.addView(label("تطبيقات الشاشة", 12f, GOLD, true).apply { setPadding(3.dp(), 4.dp(), 3.dp(), 1.dp()) })
+        val appScroll = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false }
+        appScroll.addView(buildAppDock())
+        root.addView(appScroll, LinearLayout.LayoutParams(-1, 80.dp()))
         setContentView(root)
+        refreshDashboard()
+        requestPrayerLocation()
         root.post { downloadButton.requestFocus() }
+    }
+
+
+    private fun dashboardCard() = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
+        setPadding(8.dp(), 5.dp(), 8.dp(), 5.dp())
+        background = rounded(Color.argb(145, 20, 52, 43), 15, Color.rgb(83, 125, 99))
+    }
+
+    private fun buildAppDock(): LinearLayout {
+        val dock = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val apps = packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
+            .filter { it.activityInfo.packageName != packageName }
+            .sortedBy { it.loadLabel(packageManager).toString() }.take(12)
+        apps.forEach { info ->
+            val tile = TextView(this).apply {
+                text = info.loadLabel(packageManager).toString(); textSize = 10f; gravity = Gravity.CENTER; maxLines = 2
+                setTextColor(Color.WHITE); setPadding(5.dp(), 4.dp(), 5.dp(), 3.dp())
+                isFocusable = true; isFocusableInTouchMode = true
+                val appIcon = info.loadIcon(packageManager); appIcon.setBounds(0, 0, 29.dp(), 29.dp())
+                setCompoundDrawables(null, appIcon, null, null); compoundDrawablePadding = 3.dp()
+                background = rounded(Color.rgb(25, 57, 48), 12, Color.rgb(70, 111, 87))
+                setOnFocusChangeListener { v, focused ->
+                    v.background = rounded(if (focused) Color.rgb(51, 101, 75) else Color.rgb(25, 57, 48), 12, if (focused) Color.WHITE else Color.rgb(70, 111, 87))
+                    v.scaleX = if (focused) 1.08f else 1f; v.scaleY = if (focused) 1.08f else 1f
+                }
+                setOnClickListener { packageManager.getLaunchIntentForPackage(info.activityInfo.packageName)?.let { try { startActivity(it) } catch (_: Exception) {} } }
+            }
+            dock.addView(tile, LinearLayout.LayoutParams(74.dp(), 72.dp()).apply { marginStart = 4.dp(); marginEnd = 4.dp() })
+        }
+        return dock
+    }
+
+    private val dashboardTask = object : Runnable {
+        override fun run() { refreshDashboard(); handler.postDelayed(this, 30_000) }
+    }
+
+    private fun refreshDashboard() {
+        val now = Date()
+        clockView.text = SimpleDateFormat("hh:mm a", Locale("ar")).format(now)
+        dateView.text = SimpleDateFormat("EEEE، d MMMM yyyy", Locale("ar")).format(now)
+        val completed = getSharedPreferences("qisas", MODE_PRIVATE).getInt("completed_count", 0)
+        statsView.text = episodes.size.toString() + " قصة • " + completed + " مكتملة"
+        duaView.text = "دعاء " + (duaIndex + 1) + " من 110: " + duas[duaIndex]
+        duaIndex = (duaIndex + 1) % duas.size
+        prayerLocation?.let { prayerView.text = calculatePrayerTimes(it.latitude, it.longitude) }
+    }
+
+    private fun requestPrayerLocation() {
+        if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED &&
+            checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION), 741)
+            prayerView.text = "اسمح باستخدام الموقع لعرض الصلاة"
+            return
+        }
+        try {
+            val lm = getSystemService(LOCATION_SERVICE) as LocationManager
+            val providers = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
+            for (provider in providers) {
+                val last = try { lm.getLastKnownLocation(provider) } catch (_: Exception) { null }
+                if (last != null && (prayerLocation == null || last.time > (prayerLocation?.time ?: 0L))) prayerLocation = last
+            }
+            prayerLocation?.let { prayerView.text = calculatePrayerTimes(it.latitude, it.longitude) }
+                ?: run { prayerView.text = "بانتظار إشارة الموقع…" }
+            val listener = object : LocationListener {
+                override fun onLocationChanged(location: Location) {
+                    prayerLocation = location
+                    prayerView.text = calculatePrayerTimes(location.latitude, location.longitude)
+                }
+            }
+            providers.forEach { provider ->
+                try { if (lm.isProviderEnabled(provider)) lm.requestLocationUpdates(provider, 600000L, 1000f, listener, Looper.getMainLooper()) } catch (_: Exception) {}
+            }
+        } catch (_: Exception) { prayerView.text = "تعذر قراءة الموقع • اضغط للمحاولة" }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 741 && grantResults.any { it == PackageManager.PERMISSION_GRANTED }) requestPrayerLocation()
+        else if (requestCode == 741) prayerView.text = "الموقع غير مفعّل • اضغط للسماح"
+    }
+
+    private fun calculatePrayerTimes(latitude: Double, longitude: Double): String {
+        val day = Calendar.getInstance().get(Calendar.DAY_OF_YEAR)
+        val decl = Math.toRadians(23.45 * kotlin.math.sin(2.0 * Math.PI * (284 + day) / 365.0))
+        val b = 2.0 * Math.PI * (day - 81) / 364.0
+        val equation = 9.87 * kotlin.math.sin(2*b) - 7.53 * kotlin.math.cos(b) - 1.5 * kotlin.math.sin(b)
+        val zone = TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 3600000.0
+        val noon = 12.0 + zone - longitude / 15.0 - equation / 60.0
+        val lat = Math.toRadians(latitude)
+        fun angle(alt: Double): Double {
+            val a = Math.toRadians(alt)
+            val c = (kotlin.math.sin(a) - kotlin.math.sin(lat) * kotlin.math.sin(decl)) / (kotlin.math.cos(lat) * kotlin.math.cos(decl))
+            return if (c !in -1.0..1.0) Double.NaN else Math.toDegrees(kotlin.math.acos(c)) / 15.0
+        }
+        fun fmt(h: Double): String {
+            if (h.isNaN()) return "--:--"
+            val m = ((h * 60).toInt() % 1440 + 1440) % 1440
+            return String.format(Locale.US, "%02d:%02d", m / 60, m % 60)
+        }
+        val dawn = angle(-18.0); val sunset = angle(-0.833); val night = angle(-17.5)
+        val asrAlt = Math.toDegrees(kotlin.math.atan(1.0 / (1.0 + kotlin.math.tan(kotlin.math.abs(lat - decl)))))
+        val asr = angle(asrAlt)
+        return "الفجر " + fmt(noon-dawn) + "  الظهر " + fmt(noon) + "  العصر " + fmt(noon+asr) +
+            "\nالمغرب " + fmt(noon+sunset) + "  العشاء " + fmt(noon+night)
     }
 
     private fun startLibraryDownload() {
@@ -513,6 +766,7 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         handler.removeCallbacks(progressTask)
+        handler.removeCallbacks(dashboardTask)
         try { unregisterReceiver(completeReceiver) } catch (_: Exception) {}
         controller?.release(); controller = null; controllerFuture = null
         worker.shutdown()
