@@ -68,7 +68,6 @@ class MainActivity : Activity() {
     private var completedCount = 0
     private var listenedSeconds = 0L
     private var lastListenTick = 0L
-    private lateinit var statsView: TextView
     private val accentColor: Int get() = when (themeIndex) {
         1 -> Color.rgb(111, 190, 225)
         2 -> Color.rgb(190, 151, 225)
@@ -120,8 +119,7 @@ class MainActivity : Activity() {
                 lastListenTick = now
                 getSharedPreferences("qisas", MODE_PRIVATE).edit().putLong("listened_seconds", listenedSeconds).apply()
             } else lastListenTick = 0L
-            updateStats()
-            savePlaybackState()
+                savePlaybackState()
             handler.postDelayed(this, 4000)
         }
     }
@@ -175,22 +173,6 @@ class MainActivity : Activity() {
         root.addView(progressBar, LinearLayout.LayoutParams(-1, 5.dp()).apply { topMargin = 8.dp() })
         statusView = label("اضغط «تنزيل المكتبة» لتحميل القصص وحفظها للاستماع دون إنترنت", 11f, MUTED)
         root.addView(statusView, LinearLayout.LayoutParams(-1, 25.dp()))
-        val optionsRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
-        val themeButton = label("🎨 الثيمات", 11f, accentColor, true).apply {
-            gravity = Gravity.CENTER; setPadding(9.dp(), 6.dp(), 9.dp(), 6.dp())
-            background = rounded(Color.argb(95, 255, 255, 255), 12, accentColor)
-            setOnClickListener { showThemePicker() }
-        }
-        val modeButton = label(playbackModeLabel(), 11f, accentColor, true).apply {
-            gravity = Gravity.CENTER; setPadding(9.dp(), 6.dp(), 9.dp(), 6.dp())
-            background = rounded(Color.argb(95, 255, 255, 255), 12, accentColor)
-            setOnClickListener { showPlaybackModePicker() }
-        }
-        statsView = label("القصص: " + episodes.size + " • مكتملة: " + completedCount + " • " + (listenedSeconds / 60) + " د", 10f, MUTED)
-        optionsRow.addView(themeButton); optionsRow.addView(space(7))
-        optionsRow.addView(modeButton); optionsRow.addView(space(8))
-        optionsRow.addView(statsView, LinearLayout.LayoutParams(0, -2, 1f))
-        root.addView(optionsRow, LinearLayout.LayoutParams(-1, 34.dp()))
         root.addView(View(this).apply { setBackgroundColor(Color.rgb(42, 79, 65)) },
             LinearLayout.LayoutParams(-1, 1.dp()).apply { topMargin = 3.dp(); bottomMargin = 8.dp() })
 
@@ -414,7 +396,6 @@ class MainActivity : Activity() {
             tile.addView(label(ep.title, 11f, Color.WHITE, true).apply { gravity = Gravity.CENTER; maxLines = 2 })
             list.addView(tile, LinearLayout.LayoutParams(150.dp(), 66.dp()).apply { marginStart = 5.dp(); marginEnd = 5.dp() })
         }
-        updateStats()
         if (episodes.isNotEmpty()) {
             numberView.text = "${episodes.size} تسجيلاً صوتياً"
             titleView.text = "اختر القصة التي تريد سماعها"
@@ -455,7 +436,6 @@ class MainActivity : Activity() {
     private fun handleEpisodeEnded() {
         completedCount++
         getSharedPreferences("qisas", MODE_PRIVATE).edit().putInt("completed_count", completedCount).apply()
-        updateStats()
         when (playbackMode) {
             1 -> playEpisode(currentIndex)
             0 -> if (currentIndex < episodes.lastIndex) playEpisode(currentIndex + 1)
@@ -468,11 +448,6 @@ class MainActivity : Activity() {
         1 -> "🔁 تكرار القصة"
         2 -> "⏹ إيقاف عند النهاية"
         else -> "⏭ انتقال تلقائي"
-    }
-
-    private fun updateStats() {
-        if (!::statsView.isInitialized) return
-        statsView.text = "القصص: " + episodes.size + " • مكتملة: " + completedCount + " • " + (listenedSeconds / 60) + " د"
     }
 
     private fun showThemePicker() {
