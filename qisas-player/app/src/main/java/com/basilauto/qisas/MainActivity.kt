@@ -264,8 +264,8 @@ class MainActivity : Activity() {
         header.addView(downloadButton)
         root.addView(header, LinearLayout.LayoutParams(-1, 42.dp()))
         val quickBar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; layoutDirection = View.LAYOUT_DIRECTION_RTL }
-        quickBar.addView(quickButton("بلوتوث") { openSystemPanel("android.settings.BLUETOOTH_SETTINGS") }, LinearLayout.LayoutParams(0, 38.dp(), 1f))
-        quickBar.addView(quickButton("واي فاي") { openSystemPanel(android.provider.Settings.ACTION_WIFI_SETTINGS) }, LinearLayout.LayoutParams(0, 38.dp(), 1f))
+        quickBar.addView(quickButton("بلوتوث") { toggleBluetooth() }, LinearLayout.LayoutParams(0, 38.dp(), 1f))
+        quickBar.addView(quickButton("واي فاي") { toggleWifi() }, LinearLayout.LayoutParams(0, 38.dp(), 1f))
         quickBar.addView(quickButton("المداخل") { openInputs() }, LinearLayout.LayoutParams(0, 38.dp(), 1f))
         quickBar.addView(quickButton("عدادات") { showCounters() }, LinearLayout.LayoutParams(0, 38.dp(), 1f))
         quickBar.addView(quickButton("تعيين HOME") { openHomeSettings() }, LinearLayout.LayoutParams(0, 38.dp(), 1.2f))
@@ -382,6 +382,37 @@ class MainActivity : Activity() {
 
 
 
+
+    private fun toggleBluetooth() {
+        try {
+            @Suppress("DEPRECATION")
+            val adapter = android.bluetooth.BluetoothAdapter.getDefaultAdapter()
+            if (adapter == null) { openSystemPanel("android.settings.BLUETOOTH_SETTINGS"); return }
+            @Suppress("DEPRECATION")
+            val ok = if (adapter.isEnabled) adapter.disable() else adapter.enable()
+            if (!ok) openSystemPanel("android.settings.BLUETOOTH_SETTINGS")
+            else Toast.makeText(this, if (adapter.isEnabled) "تم طلب إيقاف البلوتوث" else "تم طلب تشغيل البلوتوث", Toast.LENGTH_SHORT).show()
+        } catch (_: Exception) { openSystemPanel("android.settings.BLUETOOTH_SETTINGS") }
+    }
+
+    private fun toggleWifi() {
+        try {
+            val wifi = applicationContext.getSystemService(Context.WIFI_SERVICE) as android.net.wifi.WifiManager
+            @Suppress("DEPRECATION")
+            val ok = wifi.setWifiEnabled(!wifi.isWifiEnabled)
+            if (!ok) openSystemPanel(android.provider.Settings.ACTION_WIFI_SETTINGS)
+            else Toast.makeText(this, "تم إرسال أمر تبديل الواي فاي", Toast.LENGTH_SHORT).show()
+        } catch (_: Exception) { openSystemPanel(android.provider.Settings.ACTION_WIFI_SETTINGS) }
+    }
+
+    private fun recordCompletedEpisode() {
+        val prefs = getSharedPreferences("qisas", MODE_PRIVATE)
+        val done = prefs.getStringSet("completed_episodes", emptySet())?.toMutableSet() ?: mutableSetOf()
+        done.add(currentIndex.toString())
+        prefs.edit().putStringSet("completed_episodes", done).putInt("completed_count", done.size).apply()
+        refreshDashboard()
+    }
+
     private fun quickButton(textValue: String, action: () -> Unit): TextView =
         TextView(this).apply {
             text = textValue; textSize = 10f; gravity = Gravity.CENTER
@@ -437,9 +468,9 @@ class MainActivity : Activity() {
                 isFocusable = true; isFocusableInTouchMode = true
                 val appIcon = info.loadIcon(packageManager); appIcon.setBounds(0, 0, 25.dp(), 25.dp())
                 setCompoundDrawables(null, appIcon, null, null); compoundDrawablePadding = 3.dp()
-                background = rounded(Color.rgb(25, 57, 48), 12, Color.rgb(70, 111, 87))
+                background = rounded(Color.argb(28, 255, 255, 255), 8, Color.TRANSPARENT)
                 setOnFocusChangeListener { v, focused ->
-                    v.background = rounded(if (focused) Color.rgb(51, 101, 75) else Color.rgb(25, 57, 48), 12, if (focused) Color.WHITE else Color.rgb(70, 111, 87))
+                    v.background = rounded(if (focused) Color.argb(105, 51, 101, 75) else Color.argb(28, 255, 255, 255), 8, Color.TRANSPARENT)
                     v.scaleX = if (focused) 1.08f else 1f; v.scaleY = if (focused) 1.08f else 1f
                 }
                 setOnClickListener { packageManager.getLaunchIntentForPackage(info.activityInfo.packageName)?.let { try { startActivity(it) } catch (_: Exception) {} } }
@@ -693,14 +724,14 @@ class MainActivity : Activity() {
             val tile = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
                 setPadding(10.dp(), 7.dp(), 10.dp(), 7.dp())
-                background = rounded(if (index == currentIndex) Color.rgb(44, 83, 62) else Color.rgb(14, 43, 35), 13, if (index == currentIndex) GOLD else Color.rgb(39, 75, 61))
+                background = rounded(if (index == currentIndex) Color.argb(85, 44, 83, 62) else Color.argb(22, 255, 255, 255), 8, Color.TRANSPARENT)
                 isFocusable = true
                 isClickable = true
                 setOnFocusChangeListener { v, focused ->
                     v.background = GradientDrawable().apply {
-                        setColor(if (focused || index == currentIndex) Color.rgb(44, 83, 62) else Color.rgb(14, 43, 35))
+                        setColor(if (focused || index == currentIndex) Color.argb(90, 44, 83, 62) else Color.argb(22, 255, 255, 255))
                         cornerRadius = 13.dp().toFloat()
-                        setStroke(if (focused) 3.dp() else 1.dp(), if (focused) Color.WHITE else if (index == currentIndex) GOLD else Color.rgb(39, 75, 61))
+                        if (focused) setStroke(2.dp(), Color.WHITE)
                     }
                     v.scaleX = if (focused) 1.08f else 1f
                     v.scaleY = if (focused) 1.08f else 1f
@@ -741,7 +772,10 @@ class MainActivity : Activity() {
                     }
                     override fun onIsPlayingChanged(isPlaying: Boolean) { playButton.text = if (isPlaying) "Ⅱ" else "▶" }
                     override fun onPlaybackStateChanged(state: Int) {
-                        if (state == Player.STATE_ENDED && currentIndex < episodes.lastIndex) playEpisode(currentIndex + 1)
+                        if (state == Player.STATE_ENDED) {
+                            recordCompletedEpisode()
+                            if (currentIndex < episodes.lastIndex) playEpisode(currentIndex + 1)
+                        }
                     }
                 })
             } catch (_: Exception) { statusView.text = "تعذر تشغيل مشغل الصوت" }
@@ -764,7 +798,7 @@ class MainActivity : Activity() {
     private fun refreshTileSelection() {
         for (i in 0 until list.childCount) {
             val tile = list.getChildAt(i)
-            tile.background = rounded(if (i == currentIndex) Color.rgb(44, 83, 62) else Color.rgb(14, 43, 35), 13, if (i == currentIndex) GOLD else Color.rgb(39, 75, 61))
+            tile.background = rounded(if (i == currentIndex) Color.argb(85, 44, 83, 62) else Color.argb(22, 255, 255, 255), 8, Color.TRANSPARENT)
         }
     }
 
