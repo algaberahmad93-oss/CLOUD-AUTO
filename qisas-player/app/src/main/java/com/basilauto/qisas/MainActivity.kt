@@ -432,7 +432,8 @@ class MainActivity : Activity() {
 
     private fun savePlaybackState() {
         val p = controller ?: return
-        val index = p.currentMediaItemIndex.takeIf { it in episodes.indices } ?: currentIndex
+        if (p.mediaItemCount == 0) return
+        val index = p.currentMediaItemIndex.takeIf { it in episodes.indices } ?: return
         val file = episodes.getOrNull(index)?.file ?: return
         resumePrefs.edit().putString("file_name", file.name)
             .putLong("position_ms", p.currentPosition.coerceAtLeast(0L))
