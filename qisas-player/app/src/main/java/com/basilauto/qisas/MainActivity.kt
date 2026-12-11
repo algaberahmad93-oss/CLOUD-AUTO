@@ -325,11 +325,41 @@ class MainActivity : Activity() {
         zipFile.delete()
     }
 
+    // ترتيب العناوين كما ورد في قائمة سلسلة نبيل العوضي.
+    // عند كون الملفات مرقمة، نعرض الاسم الأصلي بدلاً من رقم الملف.
+    private val officialTitles = listOf(
+        "قصة آدم عليه السلام",
+        "قصة إدريس ونوح عليهما السلام",
+        "قصة إبراهيم عليه السلام",
+        "قصة الخضر عليه السلام",
+        "قصة أيوب عليه السلام",
+        "قصة داوود عليه السلام",
+        "قصة زكريا ويحيى عليهما السلام",
+        "قصة سليمان والعزير عليهما السلام",
+        "قصة شعيب عليه السلام",
+        "قصة صالح عليه السلام",
+        "قصة عيسى عليه السلام",
+        "قصة لوط عليه السلام",
+        "قصة محمد ﷺ",
+        "قصة مريم عليها السلام",
+        "قصة موسى عليه السلام",
+        "قصة هود عليه السلام",
+        "قصة يوسف عليه السلام",
+        "قصة يوشع بن نون عليه السلام",
+        "قصة يونس عليه السلام"
+    )
+
+    private fun titleForFile(file: File, sortedIndex: Int): String {
+        val numericName = file.nameWithoutExtension.toIntOrNull()
+        val titleIndex = if (numericName != null && numericName in 1..officialTitles.size) numericName - 1 else sortedIndex
+        return officialTitles.getOrNull(titleIndex)
+            ?: file.nameWithoutExtension.replace('_', ' ').replace('-', ' ').trim()
+    }
+
     private fun refreshEpisodes() {
-        episodes = (audioDir.listFiles()?.filter { it.isFile && it.extension.equals("mp3", true) } ?: emptyList())
+        val audioFiles = (audioDir.listFiles()?.filter { it.isFile && it.extension.equals("mp3", true) } ?: emptyList())
             .sortedWith(compareBy<File> { it.name.filter(Char::isDigit).toIntOrNull() ?: Int.MAX_VALUE }.thenBy { it.name.lowercase(Locale.ROOT) })
-            .map { file -> Episode(file.nameWithoutExtension.replace('_', ' ').replace('-', ' ').trim(), file) }
-            .toMutableList()
+        episodes = audioFiles.mapIndexed { index, file -> Episode(titleForFile(file, index), file) }.toMutableList()
         list.removeAllViews()
         episodes.forEachIndexed { index, ep ->
             val tile = LinearLayout(this).apply {
