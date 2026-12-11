@@ -260,7 +260,7 @@ class MainActivity : Activity() {
         val hours = totalSeconds / 3600L
         val minutes = (totalSeconds % 3600L) / 60L
         val seconds = totalSeconds % 60L
-        countdownInfo.text = "الصلاة القادمة: $nextPrayerName\nالمتبقي: " +
+        countdownInfo.text = "الصلاة القادمة: $nextPrayerName\nالمتبقي للصلاة: " +
             String.format(Locale.US, "%02d:%02d:%02d", hours, minutes, seconds)
     }
 
@@ -346,7 +346,7 @@ class MainActivity : Activity() {
                     append(weatherIcon + " " + (if (temp.isNaN()) "--" else String.format(Locale.US, "%.0f°", temp)) + "  " + condition + "\n\n")
                     append("مواقيت الصلاة\n")
                     prayers.forEach { (name, value) ->
-                        append(name + "      " + value.take(5) + "\n\n")
+                        append(name + "      " + formatPrayerTime(value) + "\n\n")
                     }
                 }.trimEnd()
                 handler.post {
@@ -368,6 +368,18 @@ class MainActivity : Activity() {
                 }
             }
         }
+    }
+
+    // عرض مواقيت الصلاة بنظام 12 ساعة مع ص/م.
+    private fun formatPrayerTime(value: String): String {
+        return try {
+            val parts = value.trim().take(5).split(":")
+            val hour24 = parts[0].toInt()
+            val minute = parts[1].toInt()
+            val marker = if (hour24 < 12) "ص" else "م"
+            val hour12 = when (val h = hour24 % 12) { 0 -> 12; else -> h }
+            String.format(Locale.US, "%02d:%02d %s", hour12, minute, marker)
+        } catch (_: Exception) { value.take(5) }
     }
 
     private fun readUrl(url: URL): String {
