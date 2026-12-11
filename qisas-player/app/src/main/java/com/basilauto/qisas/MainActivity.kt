@@ -26,6 +26,22 @@ import java.util.zip.ZipInputStream
 class MainActivity : Activity() {
     data class Episode(val title: String, val file: File)
     private val sharedUrl = "https://www.dropbox.com/scl/fi/40d0hlu9acm78xeg1t1p2/al3awadi-qasas-anbiya.zip?rlkey=9z2efozydvmlig7rpvknv6x8u&dl=1"
+    private val officialTitles = listOf(
+        "قصة آدم عليه السلام", "قصة إدريس ونوح عليهما السلام", "قصة إبراهيم عليه السلام",
+        "قصة الخضر عليه السلام", "قصة أيوب عليه السلام", "قصة داوود عليه السلام",
+        "قصة زكريا ويحيى عليهما السلام", "قصة سليمان والعزير عليهما السلام",
+        "قصة شعيب عليه السلام", "قصة صالح عليه السلام", "قصة عيسى عليه السلام",
+        "قصة لوط عليه السلام", "قصة محمد ﷺ", "قصة مريم عليها السلام",
+        "قصة موسى عليه السلام", "قصة هود عليه السلام", "قصة يوسف عليه السلام",
+        "قصة يوشع بن نون عليه السلام", "قصة يونس عليه السلام"
+    )
+    private fun titleForFile(file: File, sortedIndex: Int): String {
+        val number = Regex("\\d+").find(file.nameWithoutExtension)?.value?.toIntOrNull()
+        val index = number?.minus(1) ?: sortedIndex
+        return officialTitles.getOrNull(index) ?: file.nameWithoutExtension.replace('_', ' ').replace('-', ' ').trim()
+    }
+    private val resumePrefs by lazy { getSharedPreferences("qisas_resume", MODE_PRIVATE) }
+    private var resumeRestored = false
     private val handler = Handler(Looper.getMainLooper())
     private val worker = Executors.newSingleThreadExecutor()
     private var controllerFuture: ListenableFuture<MediaController>? = null
@@ -39,6 +55,7 @@ class MainActivity : Activity() {
     private lateinit var numberView: TextView
     private lateinit var statusView: TextView
     private lateinit var playButton: TextView
+    private lateinit var stopButton: TextView
     private lateinit var seekBar: SeekBar
     private lateinit var elapsed: TextView
     private lateinit var duration: TextView
@@ -73,7 +90,8 @@ class MainActivity : Activity() {
                 }
             }
             updateDownloadProgress()
-            handler.postDelayed(this, 900)
+            savePlaybackState()
+            handler.postDelayed(this, 4000)
         }
     }
 
@@ -178,7 +196,10 @@ class MainActivity : Activity() {
             else playEpisode(currentIndex)
         }
         controls.addView(playButton)
-        controls.addView(space(14))
+        controls.addView(space(8))
+        stopButton = roundControl("■", 42, false) { stopPlaybackAndSave() }
+        controls.addView(stopButton)
+        controls.addView(space(8))
         controls.addView(roundControl("⏭", 48, false) { playEpisode(currentIndex + 1) })
         card.addView(controls)
         main.addView(card, LinearLayout.LayoutParams(0, -1, 1.55f))
@@ -328,7 +349,7 @@ class MainActivity : Activity() {
     private fun refreshEpisodes() {
         episodes = (audioDir.listFiles()?.filter { it.isFile && it.extension.equals("mp3", true) } ?: emptyList())
             .sortedWith(compareBy<File> { it.name.filter(Char::isDigit).toIntOrNull() ?: Int.MAX_VALUE }.thenBy { it.name.lowercase(Locale.ROOT) })
-            .map { file -> Episode(file.nameWithoutExtension.replace('_', ' ').replace('-', ' ').trim(), file) }
+            .mapIndexed { index, file -> Episode(titleForFile(file, index), file) }
             .toMutableList()
         list.removeAllViews()
         episodes.forEachIndexed { index, ep ->
@@ -374,6 +395,7 @@ class MainActivity : Activity() {
                         if (state == Player.STATE_ENDED && currentIndex < episodes.lastIndex) playEpisode(currentIndex + 1)
                     }
                 })
+                restoreLastPlayback()
             } catch (_: Exception) { statusView.text = "تعذر تشغيل مشغل الصوت" }
         }, Executor { it.run() })
     }
@@ -387,6 +409,7 @@ class MainActivity : Activity() {
         val metadata = MediaMetadata.Builder().setTitle(ep.title).setArtist("قصص الأنبياء - نبيل العوضي").build()
         p.setMediaItem(MediaItem.Builder().setUri(Uri.fromFile(ep.file)).setMediaMetadata(metadata).build())
         p.prepare(); p.play()
+        savePlaybackState()
         statusView.text = "يعمل الآن • استمع وتدبّر"
         refreshTileSelection()
     }
@@ -396,6 +419,43 @@ class MainActivity : Activity() {
             val tile = list.getChildAt(i)
             tile.background = rounded(if (i == currentIndex) Color.rgb(44, 83, 62) else Color.rgb(14, 43, 35), 13, if (i == currentIndex) GOLD else Color.rgb(39, 75, 61))
         }
+    }
+
+    private fun stopPlaybackAndSave() {
+        savePlaybackState()
+        controller?.stop()
+        controller?.clearMediaItems()
+        playButton.text = "▶"
+        statusView.text = "تم إيقاف القصة وحفظ موضع التوقف."
+    }
+
+    private fun savePlaybackState() {
+        val p = controller ?: return
+        val index = p.currentMediaItemIndex.takeIf { it in episodes.indices } ?: currentIndex
+        val file = episodes.getOrNull(index)?.file ?: return
+        resumePrefs.edit().putString("file_name", file.name)
+            .putLong("position_ms", p.currentPosition.coerceAtLeast(0L))
+            .putBoolean("was_playing", p.isPlaying).apply()
+    }
+
+    private fun restoreLastPlayback() {
+        if (resumeRestored || episodes.isEmpty()) return
+        val name = resumePrefs.getString("file_name", null) ?: return
+        val index = episodes.indexOfFirst { it.file.name == name }
+        if (index < 0) return
+        resumeRestored = true
+        currentIndex = index
+        val ep = episodes[index]
+        val metadata = MediaMetadata.Builder().setTitle(ep.title).setArtist("قصص الأنبياء - نبيل العوضي").build()
+        val p = controller ?: return
+        p.setMediaItem(MediaItem.Builder().setUri(Uri.fromFile(ep.file)).setMediaMetadata(metadata).build())
+        p.prepare()
+        p.seekTo(resumePrefs.getLong("position_ms", 0L))
+        showEpisode()
+        refreshTileSelection()
+        val resume = resumePrefs.getBoolean("was_playing", false)
+        statusView.text = "تم استرجاع القصة وموضع الاستماع السابق."
+        if (resume) p.play()
     }
 
     private fun showEpisode() {
@@ -421,7 +481,13 @@ class MainActivity : Activity() {
     private fun time(ms: Long): String { val s = (ms / 1000).coerceAtLeast(0); return String.format(Locale.US, "%02d:%02d", s / 60, s % 60) }
     private fun formatMb(bytes: Long) = String.format(Locale.US, "%.0f MB", bytes / (1024.0 * 1024.0))
 
+    override fun onStop() {
+        savePlaybackState()
+        super.onStop()
+    }
+
     override fun onDestroy() {
+        savePlaybackState()
         handler.removeCallbacks(progressTask)
         try { unregisterReceiver(completeReceiver) } catch (_: Exception) {}
         controller?.release(); controller = null; controllerFuture = null
