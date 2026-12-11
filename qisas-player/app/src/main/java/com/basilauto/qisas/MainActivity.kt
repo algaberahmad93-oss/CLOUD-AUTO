@@ -55,6 +55,9 @@ class MainActivity : Activity() {
     private lateinit var downloadButton: TextView
     private lateinit var progressBar: ProgressBar
     private lateinit var locationInfo: TextView
+    private lateinit var countdownInfo: TextView
+    private var nextPrayerAtMillis = 0L
+    private var nextPrayerName = ""
     private lateinit var list: LinearLayout
     private var seeking = false
 
@@ -88,6 +91,13 @@ class MainActivity : Activity() {
         }
     }
 
+    private val prayerCountdownTask = object : Runnable {
+        override fun run() {
+            updatePrayerCountdown()
+            handler.postDelayed(this, 30_000)
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.statusBarColor = Color.rgb(5, 23, 20)
@@ -101,6 +111,7 @@ class MainActivity : Activity() {
         handler.post(progressTask)
         if (downloadId > 0) updateDownloadProgress()
         refreshLocationInfo()
+        handler.post(prayerCountdownTask)
         if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) requestPermissions(arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION), 741)
     }
 
@@ -157,11 +168,16 @@ class MainActivity : Activity() {
 
         val main = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         val infoColumn = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL; setPadding(2.dp(), 4.dp(), 2.dp(), 4.dp()) }
-        locationInfo = label("الموقع: جارٍ التحديد...\nالطقس: --\n\nمواقيت الصلاة\nالفجر --:--\nالشروق --:--\nالظهر --:--\nالعصر --:--\nالمغرب --:--\nالعشاء --:--", 11f, Color.WHITE)
+        locationInfo = label("هولولا\nالطقس: جارٍ التحديث...\n\nمواقيت الصلاة\nالفجر   --:--\n\nالظهر   --:--\n\nالعصر   --:--\n\nالمغرب   --:--\n\nالعشاء   --:--", 15f, Color.WHITE)
         locationInfo.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-        locationInfo.setLineSpacing(5.dp().toFloat(), 1f)
+        locationInfo.setLineSpacing(8.dp().toFloat(), 1f)
         infoColumn.addView(locationInfo, LinearLayout.LayoutParams(-1, -2))
-        main.addView(infoColumn, LinearLayout.LayoutParams(0, -2, 0.78f))
+        countdownInfo = label("الصلاة القادمة: جارٍ الحساب...\nالمتبقي: --:--:--", 14f, GOLD, true).apply {
+            gravity = Gravity.CENTER
+            setLineSpacing(5.dp().toFloat(), 1f)
+        }
+        infoColumn.addView(countdownInfo, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 12.dp() })
+        main.addView(infoColumn, LinearLayout.LayoutParams(0, -2, 0.90f))
         val art = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER }
         art.addView(TextView(this).apply {
             text = "۞"; textSize = 78f; gravity = Gravity.CENTER; setTextColor(GOLD)
@@ -173,13 +189,13 @@ class MainActivity : Activity() {
             elevation = 10.dp().toFloat()
         }, LinearLayout.LayoutParams(172.dp(), 172.dp()))
         art.addView(label("حكايات وعِبر", 14f, GOLD, true).apply { gravity = Gravity.CENTER; setPadding(0, 8.dp(), 0, 0) })
-        main.addView(art, LinearLayout.LayoutParams(0, -1, 0.62f))
+        main.addView(art, LinearLayout.LayoutParams(0, -1, 0.55f))
 
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
-            setPadding(18.dp(), 12.dp(), 18.dp(), 10.dp())
-            background = rounded(Color.rgb(17, 49, 40), 22, Color.rgb(54, 91, 72))
-            elevation = 5.dp().toFloat()
+            setPadding(12.dp(), 8.dp(), 12.dp(), 6.dp())
+            background = GradientDrawable().apply { setColor(Color.TRANSPARENT) }
+            elevation = 0f
         }
         numberView = label("المكتبة الصوتية", 12f, GOLD, true).apply { gravity = Gravity.CENTER }
         titleView = label("أهلاً بك في قصص الأنبياء", 22f, Color.WHITE, true).apply { gravity = Gravity.CENTER; setPadding(0, 5.dp(), 0, 3.dp()) }
@@ -233,11 +249,26 @@ class MainActivity : Activity() {
     }
 
 
+    private fun updatePrayerCountdown() {
+        if (!::countdownInfo.isInitialized) return
+        val remaining = nextPrayerAtMillis - System.currentTimeMillis()
+        if (nextPrayerAtMillis <= 0L || remaining <= 0L) {
+            countdownInfo.text = if (nextPrayerName.isBlank()) "الصلاة القادمة: جارٍ الحساب..." else "الصلاة القادمة: $nextPrayerName\nالمتبقي: جارٍ التحديث..."
+            return
+        }
+        val totalSeconds = remaining / 1000L
+        val hours = totalSeconds / 3600L
+        val minutes = (totalSeconds % 3600L) / 60L
+        val seconds = totalSeconds % 60L
+        countdownInfo.text = "الصلاة القادمة: $nextPrayerName\nالمتبقي: " +
+            String.format(Locale.US, "%02d:%02d:%02d", hours, minutes, seconds)
+    }
+
     private fun refreshLocationInfo() {
         if (Build.VERSION.SDK_INT >= 23 &&
             checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED &&
             checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
-            locationInfo.text = "الموقع: بانتظار الإذن\nالطقس: --\n\nمواقيت الصلاة\nالفجر --:--\nالشروق --:--\nالظهر --:--\nالعصر --:--\nالمغرب --:--\nالعشاء --:--"
+            locationInfo.text = "هولولا\nالطقس: --\n\nمواقيت الصلاة\nالفجر   --:--\n\nالظهر   --:--\n\nالعصر   --:--\n\nالمغرب   --:--\n\nالعشاء   --:--"
             return
         }
         try {
@@ -245,7 +276,7 @@ class MainActivity : Activity() {
             val providers = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
             val loc = providers.mapNotNull { p -> try { lm.getLastKnownLocation(p) } catch (_: Exception) { null } }.maxByOrNull { it.time }
             if (loc != null) loadLocationData(loc) else {
-                locationInfo.text = "الموقع: جارٍ انتظار GPS...\nالطقس: --\n\nمواقيت الصلاة\nالفجر --:--\nالشروق --:--\nالظهر --:--\nالعصر --:--\nالمغرب --:--\nالعشاء --:--"
+                locationInfo.text = "هولولا\nالطقس: جارٍ تحديد الحالة...\n\nمواقيت الصلاة\nالفجر   --:--\n\nالظهر   --:--\n\nالعصر   --:--\n\nالمغرب   --:--\n\nالعشاء   --:--"
                 val provider = providers.firstOrNull { try { lm.isProviderEnabled(it) } catch (_: Exception) { false } }
                 if (provider != null) try {
                     lm.requestSingleUpdate(provider, object : LocationListener {
@@ -257,7 +288,7 @@ class MainActivity : Activity() {
                 } catch (_: Exception) {}
             }
         } catch (_: Exception) {
-            locationInfo.text = "تعذّر تحديد الموقع\nفعّل GPS\nمواقيت الصلاة --:--"
+            locationInfo.text = "هولولا\nتعذّر تحديد الطقس والمواقيت\nتحقق من GPS والإنترنت"
         }
     }
 
@@ -266,42 +297,75 @@ class MainActivity : Activity() {
             try {
                 val lat = location.latitude
                 val lon = location.longitude
-                var place = "موقعك الحالي"
-                try {
-                    val a = Geocoder(this, Locale.getDefault()).getFromLocation(lat, lon, 1)
-                    if (!a.isNullOrEmpty()) place = listOfNotNull(a[0].locality, a[0].subAdminArea, a[0].adminArea).distinct().joinToString("، ").ifBlank { place }
-                } catch (_: Exception) {}
                 val date = java.text.SimpleDateFormat("dd-MM-yyyy", Locale.US).format(java.util.Date())
                 val prayer = JSONObject(readUrl(URL("https://api.aladhan.com/v1/timings/" + date + "?latitude=" + lat + "&longitude=" + lon + "&method=3"))).getJSONObject("data").getJSONObject("timings")
                 val weather = JSONObject(readUrl(URL("https://api.open-meteo.com/v1/forecast?latitude=" + lat + "&longitude=" + lon + "&current=temperature_2m,weather_code&timezone=auto"))).getJSONObject("current")
                 val temp = weather.optDouble("temperature_2m", Double.NaN)
                 val code = weather.optInt("weather_code", -1)
                 val condition = when (code) {
-                    0 -> "صحو"; 1, 2 -> "غائم جزئياً"; 3 -> "غائم"
-                    45, 48 -> "ضباب"; 51, 53, 55, 61, 63, 65, 80, 81, 82 -> "مطر"
-                    71, 73, 75, 77, 85, 86 -> "ثلوج"; 95, 96, 99 -> "عواصف رعدية"
+                    0 -> "صحو"
+                    1, 2 -> "غائم جزئياً"
+                    3 -> "غائم"
+                    45, 48 -> "ضباب"
+                    51, 53, 55, 61, 63, 65, 80, 81, 82 -> "مطر"
+                    71, 73, 75, 77, 85, 86 -> "ثلوج"
+                    95, 96, 99 -> "عواصف رعدية"
                     else -> "غير معروف"
+                }
+                val weatherIcon = when (code) {
+                    71, 73, 75, 77, 85, 86 -> "❄"
+                    51, 53, 55, 61, 63, 65, 80, 81, 82 -> "🌧"
+                    95, 96, 99 -> "⛈"
+                    45, 48, 3 -> "☁"
+                    1, 2 -> "🌤"
+                    0 -> "☀"
+                    else -> "🌡"
                 }
                 val prayers = listOf(
                     "الفجر" to prayer.optString("Fajr", "--:--"),
-                    "الشروق" to prayer.optString("Sunrise", "--:--"),
                     "الظهر" to prayer.optString("Dhuhr", "--:--"),
                     "العصر" to prayer.optString("Asr", "--:--"),
                     "المغرب" to prayer.optString("Maghrib", "--:--"),
                     "العشاء" to prayer.optString("Isha", "--:--")
                 )
-                val now = java.text.SimpleDateFormat("HH:mm", Locale.US).format(java.util.Date())
-                val next = prayers.filter { it.first != "الشروق" }.firstOrNull { it.second.take(5) > now }?.first
+                val now = System.currentTimeMillis()
+                val upcoming = prayers.mapNotNull { (name, value) ->
+                    try {
+                        val parts = value.take(5).split(":")
+                        val cal = java.util.Calendar.getInstance()
+                        cal.set(java.util.Calendar.HOUR_OF_DAY, parts[0].toInt())
+                        cal.set(java.util.Calendar.MINUTE, parts[1].toInt())
+                        cal.set(java.util.Calendar.SECOND, 0)
+                        cal.set(java.util.Calendar.MILLISECOND, 0)
+                        if (cal.timeInMillis <= now) cal.add(java.util.Calendar.DAY_OF_YEAR, 1)
+                        Pair(name, cal.timeInMillis)
+                    } catch (_: Exception) { null }
+                }.minByOrNull { it.second }
                 val display = buildString {
-                    append("📍 " + place + "\n")
-                    append("☀ " + (if (temp.isNaN()) "--" else String.format(Locale.US, "%.0f°", temp)) + " • " + condition + "\n\n")
+                    append("هولولا\n")
+                    append(weatherIcon + " " + (if (temp.isNaN()) "--" else String.format(Locale.US, "%.0f°", temp)) + "  " + condition + "\n\n")
                     append("مواقيت الصلاة\n")
-                    prayers.forEach { (name, time) -> append(if (name == next) "› " else "  "); append(name + "  " + time.take(5) + "\n") }
-                    append("\nحسب موقعك")
+                    prayers.forEach { (name, value) ->
+                        append(name + "      " + value.take(5) + "\n\n")
+                    }
+                }.trimEnd()
+                handler.post {
+                    if (!isFinishing) {
+                        nextPrayerName = upcoming?.first ?: ""
+                        nextPrayerAtMillis = upcoming?.second ?: 0L
+                        locationInfo.text = display
+                        updatePrayerCountdown()
+                    }
                 }
-                handler.post { if (!isFinishing) locationInfo.text = display }
             } catch (_: Exception) {
-                handler.post { if (!isFinishing) locationInfo.text = "📍 موقعك الحالي\nتعذّر تحديث الطقس والمواقيت\nتحقق من الإنترنت وGPS" }
+                handler.post {
+                    if (!isFinishing) {
+                        locationInfo.text = "هولولا\nتعذّر تحديث الطقس والمواقيت\nتحقق من الإنترنت وGPS"
+                        nextPrayerName = ""
+                        nextPrayerAtMillis = 0L
+                        updatePrayerCountdown()
+                    }
+                }
             }
         }
     }
@@ -616,6 +680,7 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         handler.removeCallbacks(progressTask)
+        handler.removeCallbacks(prayerCountdownTask)
         try { unregisterReceiver(completeReceiver) } catch (_: Exception) {}
         controller?.release(); controller = null; controllerFuture = null
         worker.shutdown()
