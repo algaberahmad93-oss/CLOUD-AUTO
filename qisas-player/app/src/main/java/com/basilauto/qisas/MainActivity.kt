@@ -4,6 +4,11 @@ import android.app.Activity
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.Environment
+import android.Manifest
+import android.content.pm.PackageManager
+import android.net.Uri
+import java.io.File
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -21,13 +26,13 @@ import java.util.concurrent.Executor
 import java.util.Locale
 
 class MainActivity : Activity() {
-    data class Episode(val title: String, val resource: String)
+    data class Episode(val title: String, val fileName: String)
     // ترتيب زمني للقصص، مع ربط كل عنوان بملف MP3 الأصلي:
     // 003 = آدم، 002 = إدريس ونوح، 001 = إبراهيم.
     private val episodes = listOf(
-        Episode("قصة آدم عليه السلام", "audio_003"),
-        Episode("قصة إدريس ونوح عليهما السلام", "audio_002"),
-        Episode("قصة إبراهيم عليه السلام", "audio_001")
+        Episode("قصة آدم عليه السلام", "003.mp3"),
+        Episode("قصة إدريس ونوح عليهما السلام", "002.mp3"),
+        Episode("قصة إبراهيم عليه السلام", "001.mp3")
     )
     private var controllerFuture: ListenableFuture<MediaController>? = null
     private var controller: MediaController? = null
@@ -213,12 +218,18 @@ class MainActivity : Activity() {
         showEpisode()
         val p = controller
         if (p == null) { statusView.text = "انتظر اتصال المشغّل"; return }
-        val id = resources.getIdentifier(episodes[index].resource, "raw", packageName)
-        if (id == 0) {
-            statusView.text = "ملف الصوت لم يُضمّن في نسخة البناء بعد"
+        if (android.os.Build.VERSION.SDK_INT >= 23 &&
+            checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
+            statusView.text = "اسمح بالوصول إلى الملفات ثم اضغط تشغيل"
+            requestPermissions(arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE), 202)
+            return
+        }
+        val audioFile = File(Environment.getExternalStorageDirectory(), "Music/Qisas/${episodes[index].fileName}")
+        if (!audioFile.exists()) {
+            statusView.text = "انسخ ملفات الصوت إلى مجلد Music/Qisas"
             p.pause(); playButton.text = "▶"; return
         }
-        val uri = "android.resource://$packageName/$id"
+        val uri = Uri.fromFile(audioFile)
         val meta = MediaMetadata.Builder().setTitle(episodes[index].title).setArtist("قصص الأنبياء").build()
         p.setMediaItem(MediaItem.Builder().setUri(uri).setMediaMetadata(meta).build())
         p.prepare(); p.play()
