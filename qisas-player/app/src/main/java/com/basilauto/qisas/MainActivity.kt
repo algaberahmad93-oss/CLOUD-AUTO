@@ -1,6 +1,7 @@
 package com.basilauto.qisas
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.app.DownloadManager
 import android.content.*
 import android.net.Uri
@@ -60,6 +61,7 @@ class MainActivity : Activity() {
     private var nextPrayerName = ""
     private lateinit var list: LinearLayout
     private var seeking = false
+    private var lastPositionSaveAt = 0L
 
     private val audioDir: File get() = File(getExternalFilesDir(Environment.DIRECTORY_MUSIC) ?: filesDir, "QisasAudio")
     private val zipDir: File get() = File(getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: filesDir, "Qisas")
@@ -84,6 +86,7 @@ class MainActivity : Activity() {
                     elapsed.text = time(pos)
                     duration.text = if (total > 0) time(total) else "00:00"
                     playButton.text = if (p.isPlaying) "Ⅱ" else "▶"
+                    if (System.currentTimeMillis() - lastPositionSaveAt >= 5000L) savePlaybackPosition()
                 }
             }
             updateDownloadProgress()
@@ -220,9 +223,11 @@ class MainActivity : Activity() {
         times.addView(duration, LinearLayout.LayoutParams(0, -2, 1f))
         card.addView(times)
         val controls = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; layoutDirection = View.LAYOUT_DIRECTION_LTR; setPadding(0, 7.dp(), 0, 2.dp()) }
-        controls.addView(roundControl("⏮", 48, false) { playEpisode(currentIndex - 1) })
-        controls.addView(space(14))
-        playButton = roundControl("▶", 66, true) {
+        controls.addView(roundControl("⏮", 44, false) { playEpisode(currentIndex - 1, false) })
+        controls.addView(space(7))
+        controls.addView(roundControl("−10", 42, false) { seekBy(-10_000L) })
+        controls.addView(space(7))
+        playButton = roundControl("▶", 62, true) {
             val p = controller
             if (p == null) statusView.text = "يتم تجهيز مشغل الصوت..."
             else if (p.isPlaying) p.pause()
@@ -230,8 +235,10 @@ class MainActivity : Activity() {
             else playEpisode(currentIndex)
         }
         controls.addView(playButton)
-        controls.addView(space(14))
-        controls.addView(roundControl("⏭", 48, false) { playEpisode(currentIndex + 1) })
+        controls.addView(space(7))
+        controls.addView(roundControl("+10", 42, false) { seekBy(10_000L) })
+        controls.addView(space(7))
+        controls.addView(roundControl("⏭", 44, false) { playEpisode(currentIndex + 1, false) })
         card.addView(controls)
         main.addView(card, LinearLayout.LayoutParams(0, -1, 1.55f))
         root.addView(main, LinearLayout.LayoutParams(-1, 0, 1f))
@@ -610,26 +617,66 @@ class MainActivity : Activity() {
                         val i = controller?.currentMediaItemIndex ?: currentIndex
                         if (i in episodes.indices) { currentIndex = i; showEpisode() }
                     }
-                    override fun onIsPlayingChanged(isPlaying: Boolean) { playButton.text = if (isPlaying) "Ⅱ" else "▶" }
+                    override fun onIsPlayingChanged(isPlaying: Boolean) {
+                        playButton.text = if (isPlaying) "Ⅱ" else "▶"
+                        if (!isPlaying) savePlaybackPosition()
+                    }
                     override fun onPlaybackStateChanged(state: Int) {
-                        if (state == Player.STATE_ENDED && currentIndex < episodes.lastIndex) playEpisode(currentIndex + 1)
+                        if (state == Player.STATE_ENDED) {
+                            savePlaybackPosition()
+                            if (currentIndex < episodes.lastIndex) playEpisode(currentIndex + 1, false)
+                        }
                     }
                 })
             } catch (_: Exception) { statusView.text = "تعذر تشغيل مشغل الصوت" }
         }, Executor { it.run() })
     }
 
-    private fun playEpisode(index: Int) {
+    private fun playEpisode(index: Int, askResume: Boolean = true) {
         if (index !in episodes.indices) return
+        val ep = episodes[index]
+        val savedPosition = getSharedPreferences("qisas", MODE_PRIVATE).getLong("position_" + ep.file.name, 0L)
+        if (askResume && savedPosition >= 5000L) {
+            AlertDialog.Builder(this)
+                .setTitle(ep.title)
+                .setMessage("هل تريد إكمال الاستماع من حيث توقفت؟")
+                .setPositiveButton("إكمال من حيث توقفت") { _, _ -> startEpisode(index, savedPosition) }
+                .setNegativeButton("ابدأ من جديد") { _, _ -> startEpisode(index, 0L) }
+                .show()
+        } else startEpisode(index, if (askResume) savedPosition else 0L)
+    }
+
+    private fun startEpisode(index: Int, resumePosition: Long) {
+        if (index !in episodes.indices) return
+        savePlaybackPosition()
         currentIndex = index
         showEpisode()
         val p = controller ?: run { statusView.text = "يتم تجهيز مشغل الصوت..."; return }
         val ep = episodes[index]
         val metadata = MediaMetadata.Builder().setTitle(ep.title).setArtist("قصص الأنبياء - نبيل العوضي").build()
         p.setMediaItem(MediaItem.Builder().setUri(Uri.fromFile(ep.file)).setMediaMetadata(metadata).build())
-        p.prepare(); p.play()
+        p.prepare()
+        if (resumePosition > 0L) p.seekTo(resumePosition)
+        p.play()
+        getSharedPreferences("qisas", MODE_PRIVATE).edit().putString("last_episode", ep.file.name).apply()
         statusView.text = "يعمل الآن • استمع وتدبّر"
         refreshTileSelection()
+    }
+
+    private fun seekBy(deltaMs: Long) {
+        controller?.let { p ->
+            if (p.mediaItemCount > 0) p.seekTo((p.currentPosition + deltaMs).coerceIn(0L, p.duration.takeIf { it > 0L } ?: Long.MAX_VALUE))
+        }
+    }
+
+    private fun savePlaybackPosition() {
+        val p = controller ?: return
+        if (p.mediaItemCount <= 0 || currentIndex !in episodes.indices) return
+        getSharedPreferences("qisas", MODE_PRIVATE).edit()
+            .putLong("position_" + episodes[currentIndex].file.name, p.currentPosition.coerceAtLeast(0L))
+            .putString("last_episode", episodes[currentIndex].file.name)
+            .apply()
+        lastPositionSaveAt = System.currentTimeMillis()
     }
 
     private fun refreshTileSelection() {
@@ -690,7 +737,13 @@ class MainActivity : Activity() {
         return super.dispatchKeyEvent(event)
     }
 
+    override fun onPause() {
+        savePlaybackPosition()
+        super.onPause()
+    }
+
     override fun onDestroy() {
+        savePlaybackPosition()
         handler.removeCallbacks(progressTask)
         handler.removeCallbacks(prayerCountdownTask)
         try { unregisterReceiver(completeReceiver) } catch (_: Exception) {}
