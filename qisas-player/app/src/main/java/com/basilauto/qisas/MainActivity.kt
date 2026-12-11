@@ -9,7 +9,9 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.View
+import android.view.ViewGroup
 import android.widget.*
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
@@ -93,6 +95,7 @@ class MainActivity : Activity() {
 
     private fun buildInterface() {
         val root = LinearLayout(this).apply {
+            descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
             orientation = LinearLayout.VERTICAL
             setPadding(22.dp(), 12.dp(), 22.dp(), 10.dp())
             layoutDirection = View.LAYOUT_DIRECTION_RTL
@@ -106,6 +109,7 @@ class MainActivity : Activity() {
         header.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
         downloadButton = TextView(this).apply {
             text = "⬇ تنزيل المكتبة"
+            isFocusable = true
             textSize = 13f; gravity = Gravity.CENTER
             setTextColor(Color.rgb(14, 39, 30))
             setPadding(15.dp(), 10.dp(), 15.dp(), 10.dp())
@@ -366,6 +370,13 @@ class MainActivity : Activity() {
                 orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
                 setPadding(10.dp(), 7.dp(), 10.dp(), 7.dp())
                 background = rounded(if (index == currentIndex) Color.rgb(44, 83, 62) else Color.rgb(14, 43, 35), 13, if (index == currentIndex) GOLD else Color.rgb(39, 75, 61))
+                isFocusable = true
+                isClickable = true
+                setOnFocusChangeListener { v, focused ->
+                    v.background = rounded(if (focused || index == currentIndex) Color.rgb(44, 83, 62) else Color.rgb(14, 43, 35), 13, if (focused || index == currentIndex) GOLD else Color.rgb(39, 75, 61))
+                    v.scaleX = if (focused) 1.04f else 1f
+                    v.scaleY = if (focused) 1.04f else 1f
+                }
                 setOnClickListener { playEpisode(index) }
             }
             tile.addView(label("♫", 18f, GOLD, true).apply { gravity = Gravity.CENTER })
@@ -439,7 +450,7 @@ class MainActivity : Activity() {
         TextView(this).apply { this.text = text; textSize = size; setTextColor(color); if (bold) setTypeface(typeface, Typeface.BOLD); gravity = Gravity.CENTER_VERTICAL; includeFontPadding = false }
     private fun roundControl(symbol: String, size: Int, primary: Boolean, action: () -> Unit): TextView =
         TextView(this).apply {
-            text = symbol; textSize = if (primary) 27f else 20f; gravity = Gravity.CENTER
+            text = symbol; isFocusable = true; textSize = if (primary) 27f else 20f; gravity = Gravity.CENTER
             setTextColor(if (primary) Color.rgb(14, 39, 30) else Color.WHITE)
             background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(if (primary) GOLD else Color.rgb(38, 83, 65)); if (primary) setStroke(2.dp(), Color.rgb(244, 220, 163)) }
             elevation = if (primary) 7.dp().toFloat() else 2.dp().toFloat()
@@ -450,6 +461,22 @@ class MainActivity : Activity() {
     private fun Int.dp() = (this * resources.displayMetrics.density).toInt()
     private fun time(ms: Long): String { val s = (ms / 1000).coerceAtLeast(0); return String.format(Locale.US, "%02d:%02d", s / 60, s % 60) }
     private fun formatMb(bytes: Long) = String.format(Locale.US, "%.0f MB", bytes / (1024.0 * 1024.0))
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.action == KeyEvent.ACTION_DOWN) {
+            when (event.keyCode) {
+                KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_SPACE -> {
+                    val p = controller
+                    if (p?.isPlaying == true) p.pause() else if (p?.mediaItemCount ?: 0 > 0) p?.play() else playEpisode(currentIndex)
+                    return true
+                }
+                KeyEvent.KEYCODE_MEDIA_NEXT -> { playEpisode(currentIndex + 1); return true }
+                KeyEvent.KEYCODE_MEDIA_PREVIOUS -> { playEpisode(currentIndex - 1); return true }
+                KeyEvent.KEYCODE_MEDIA_STOP -> { controller?.stop(); return true }
+            }
+        }
+        return super.dispatchKeyEvent(event)
+    }
 
     override fun onDestroy() {
         handler.removeCallbacks(progressTask)
