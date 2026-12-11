@@ -188,7 +188,7 @@ class MainActivity : Activity() {
         listHeader.addView(label("حلقات المكتبة", 14f, Color.WHITE, true), LinearLayout.LayoutParams(0, -2, 1f))
         listHeader.addView(label("اسحب جانبياً لاستعراض الحلقات", 10f, MUTED))
         root.addView(listHeader)
-        val horizontal = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = true; fillViewport = false }
+        val horizontal = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = true; setFillViewport(false) }
         list = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
         horizontal.addView(list)
         root.addView(horizontal, LinearLayout.LayoutParams(-1, 76.dp()))
