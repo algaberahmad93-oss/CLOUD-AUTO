@@ -63,6 +63,54 @@ class MainActivity : Activity() {
     private var seeking = false
     private var lastPositionSaveAt = 0L
 
+    private lateinit var duaTextView: TextView
+    private var duaIndex = 0
+    private val duaTexts = listOf(
+        "العفو والمغفرة",
+        "الهداية والثبات على الحق",
+        "صلاح القلب وطهارته",
+        "راحة البال وسكينة النفس",
+        "حسن الخاتمة",
+        "الجنة والنجاة من النار",
+        "الرضا والقناعة",
+        "العلم النافع والعمل الصالح",
+        "الرزق الحلال المبارك",
+        "الصحة والعافية",
+        "بر الوالدين",
+        "صلاح الذرية والأهل",
+        "قضاء الحاجات وتيسير الأمور",
+        "تفريج الهم والكرب",
+        "قوة الإيمان وحسن التوكل",
+        "الصبر والشكر",
+        "التوبة النصوح",
+        "حفظ اللسان والجوارح",
+        "النجاة من الفتن",
+        "محبة الله ورسوله",
+        "الستر في الدنيا والآخرة",
+        "الرحمة واللطف والبركة"
+    ).flatMap { topic -> listOf(
+        "اللهم ارزقني $topic",
+        "يا رب هب لي $topic",
+        "اللهم اجعل لي نصيباً من $topic",
+        "يا الله أكرمني بـ $topic",
+        "ربي وفقني إلى $topic",
+        "اللهم لا تحرمني من $topic",
+        "يا حي يا قيوم ارزقني $topic",
+        "ربنا آتنا $topic",
+        "اللهم إني أسألك $topic",
+        "يا أرحم الراحمين امنحني $topic"
+    ) }
+
+    private val duaRotationTask = object : Runnable {
+        override fun run() {
+            if (::duaTextView.isInitialized && duaTextView.visibility == View.VISIBLE && duaTexts.isNotEmpty()) {
+                duaTextView.text = duaTexts[duaIndex % duaTexts.size]
+                duaIndex = (duaIndex + 1) % duaTexts.size
+            }
+            handler.postDelayed(this, 20_000L)
+        }
+    }
+
     private val audioDir: File get() = File(getExternalFilesDir(Environment.DIRECTORY_MUSIC) ?: filesDir, "QisasAudio")
     private val zipDir: File get() = File(getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: filesDir, "Qisas")
     private val zipFile: File get() = File(zipDir, "al3awadi-qasas-anbiya.zip")
@@ -112,6 +160,7 @@ class MainActivity : Activity() {
         refreshEpisodes()
         connectPlayback()
         handler.post(progressTask)
+        handler.post(duaRotationTask)
         if (downloadId > 0) updateDownloadProgress()
         refreshLocationInfo()
         handler.post(prayerCountdownTask)
@@ -251,6 +300,40 @@ class MainActivity : Activity() {
         list = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
         horizontal.addView(list)
         root.addView(horizontal, LinearLayout.LayoutParams(-1, 76.dp()))
+
+        val duaFooter = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            setPadding(8.dp(), 2.dp(), 8.dp(), 2.dp())
+            background = rounded(Color.rgb(13, 43, 34), 12, Color.rgb(113, 92, 54))
+        }
+        val duaPrefs = getSharedPreferences("qisas", MODE_PRIVATE)
+        val duaSwitch = Switch(this).apply {
+            text = "الأدعية"
+            textSize = 12f
+            setTextColor(GOLD)
+            isChecked = duaPrefs.getBoolean("dua_display_enabled", true)
+        }
+        duaTextView = label(duaTexts.firstOrNull() ?: "اللهم اغفر لنا وارحمنا", 14f, Color.WHITE, true).apply {
+            gravity = Gravity.CENTER
+            textAlignment = View.TEXT_ALIGNMENT_CENTER
+            maxLines = 2
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            visibility = if (duaSwitch.isChecked) View.VISIBLE else View.GONE
+            setPadding(8.dp(), 0, 8.dp(), 0)
+        }
+        duaSwitch.setOnCheckedChangeListener { _, enabled ->
+            duaPrefs.edit().putBoolean("dua_display_enabled", enabled).apply()
+            duaTextView.visibility = if (enabled) View.VISIBLE else View.GONE
+            if (enabled) {
+                duaTextView.text = duaTexts[duaIndex % duaTexts.size]
+                duaIndex = (duaIndex + 1) % duaTexts.size
+            }
+        }
+        duaFooter.addView(duaSwitch, LinearLayout.LayoutParams(-2, -1))
+        duaFooter.addView(duaTextView, LinearLayout.LayoutParams(0, -1, 1f))
+        root.addView(duaFooter, LinearLayout.LayoutParams(-1, 48.dp()).apply { topMargin = 5.dp() })
         setContentView(root)
         root.post { downloadButton.requestFocus() }
     }
@@ -745,6 +828,7 @@ class MainActivity : Activity() {
     override fun onDestroy() {
         savePlaybackPosition()
         handler.removeCallbacks(progressTask)
+        handler.removeCallbacks(duaRotationTask)
         handler.removeCallbacks(prayerCountdownTask)
         try { unregisterReceiver(completeReceiver) } catch (_: Exception) {}
         controller?.release(); controller = null; controllerFuture = null
