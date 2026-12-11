@@ -63,6 +63,30 @@ class MainActivity : Activity() {
     private lateinit var progressBar: ProgressBar
     private lateinit var list: LinearLayout
     private var seeking = false
+    private var themeIndex = 0
+    private var playbackMode = 0
+    private var completedCount = 0
+    private var listenedSeconds = 0L
+    private var lastListenTick = 0L
+    private lateinit var statsView: TextView
+    private val accentColor: Int get() = when (themeIndex) {
+        1 -> Color.rgb(111, 190, 225)
+        2 -> Color.rgb(190, 151, 225)
+        3 -> Color.rgb(225, 164, 112)
+        else -> defaultGold
+    }
+    private val backgroundTop: Int get() = when (themeIndex) {
+        1 -> Color.rgb(5, 20, 35)
+        2 -> Color.rgb(25, 13, 35)
+        3 -> Color.rgb(35, 20, 12)
+        else -> Color.rgb(5, 23, 20)
+    }
+    private val backgroundBottom: Int get() = when (themeIndex) {
+        1 -> Color.rgb(8, 39, 57)
+        2 -> Color.rgb(43, 22, 54)
+        3 -> Color.rgb(53, 31, 17)
+        else -> Color.rgb(5, 22, 20)
+    }
 
     private val audioDir: File get() = File(getExternalFilesDir(Environment.DIRECTORY_MUSIC) ?: filesDir, "QisasAudio")
     private val zipDir: File get() = File(getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: filesDir, "Qisas")
@@ -90,6 +114,13 @@ class MainActivity : Activity() {
                 }
             }
             updateDownloadProgress()
+            if (controller?.isPlaying == true) {
+                val now = SystemClock.elapsedRealtime()
+                if (lastListenTick > 0L) listenedSeconds += ((now - lastListenTick) / 1000L).coerceAtLeast(0L)
+                lastListenTick = now
+                getSharedPreferences("qisas", MODE_PRIVATE).edit().putLong("listened_seconds", listenedSeconds).apply()
+            } else lastListenTick = 0L
+            updateStats()
             savePlaybackState()
             handler.postDelayed(this, 4000)
         }
@@ -100,6 +131,10 @@ class MainActivity : Activity() {
         window.statusBarColor = Color.rgb(5, 23, 20)
         window.navigationBarColor = Color.rgb(5, 23, 20)
         val prefs = getSharedPreferences("qisas", MODE_PRIVATE)
+        themeIndex = prefs.getInt("theme_index", 0).coerceIn(0, 3)
+        playbackMode = prefs.getInt("playback_mode", 0).coerceIn(0, 2)
+        completedCount = prefs.getInt("completed_count", 0)
+        listenedSeconds = prefs.getLong("listened_seconds", 0L)
         downloadId = prefs.getLong("download_id", -1L)
         registerReceiver(completeReceiver, IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE))
         buildInterface()
@@ -115,11 +150,11 @@ class MainActivity : Activity() {
             setPadding(22.dp(), 12.dp(), 22.dp(), 10.dp())
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                intArrayOf(Color.rgb(5, 23, 20), Color.rgb(10, 39, 32), Color.rgb(5, 22, 20)))
+                intArrayOf(backgroundTop, backgroundBottom, backgroundTop))
         }
         val header = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         val brand = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        brand.addView(label("قصص الأنبياء", 24f, GOLD, true))
+        brand.addView(label("قصص الأنبياء", 24f, accentColor, true))
         brand.addView(label("مكتبة نبيل العوضي الصوتية", 11f, MUTED))
         header.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
         downloadButton = TextView(this).apply {
@@ -127,26 +162,42 @@ class MainActivity : Activity() {
             textSize = 13f; gravity = Gravity.CENTER
             setTextColor(Color.rgb(14, 39, 30))
             setPadding(15.dp(), 10.dp(), 15.dp(), 10.dp())
-            background = rounded(GOLD, 22, Color.rgb(245, 220, 163))
+            background = rounded(accentColor, 22, Color.rgb(245, 220, 163))
             setOnClickListener { startLibraryDownload() }
         }
         header.addView(downloadButton)
         root.addView(header, LinearLayout.LayoutParams(-1, -2))
         progressBar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 100; progress = 0
-            progressTintList = android.content.res.ColorStateList.valueOf(GOLD)
+            progressTintList = android.content.res.ColorStateList.valueOf(accentColor)
             progressBackgroundTintList = android.content.res.ColorStateList.valueOf(Color.rgb(51, 82, 68))
         }
         root.addView(progressBar, LinearLayout.LayoutParams(-1, 5.dp()).apply { topMargin = 8.dp() })
         statusView = label("اضغط «تنزيل المكتبة» لتحميل القصص وحفظها للاستماع دون إنترنت", 11f, MUTED)
         root.addView(statusView, LinearLayout.LayoutParams(-1, 25.dp()))
+        val optionsRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val themeButton = label("🎨 الثيمات", 11f, accentColor, true).apply {
+            gravity = Gravity.CENTER; setPadding(9.dp(), 6.dp(), 9.dp(), 6.dp())
+            background = rounded(Color.argb(95, 255, 255, 255), 12, accentColor)
+            setOnClickListener { showThemePicker() }
+        }
+        val modeButton = label(playbackModeLabel(), 11f, accentColor, true).apply {
+            gravity = Gravity.CENTER; setPadding(9.dp(), 6.dp(), 9.dp(), 6.dp())
+            background = rounded(Color.argb(95, 255, 255, 255), 12, accentColor)
+            setOnClickListener { showPlaybackModePicker() }
+        }
+        statsView = label("القصص: " + episodes.size + " • مكتملة: " + completedCount + " • " + (listenedSeconds / 60) + " د", 10f, MUTED)
+        optionsRow.addView(themeButton); optionsRow.addView(space(7))
+        optionsRow.addView(modeButton); optionsRow.addView(space(8))
+        optionsRow.addView(statsView, LinearLayout.LayoutParams(0, -2, 1f))
+        root.addView(optionsRow, LinearLayout.LayoutParams(-1, 34.dp()))
         root.addView(View(this).apply { setBackgroundColor(Color.rgb(42, 79, 65)) },
             LinearLayout.LayoutParams(-1, 1.dp()).apply { topMargin = 3.dp(); bottomMargin = 8.dp() })
 
         val main = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         val art = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER }
         art.addView(TextView(this).apply {
-            text = "۞"; textSize = 78f; gravity = Gravity.CENTER; setTextColor(GOLD)
+            text = "۞"; textSize = 78f; gravity = Gravity.CENTER; setTextColor(accentColor)
             typeface = Typeface.create("serif", Typeface.NORMAL)
             background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
                 intArrayOf(Color.rgb(36, 83, 65), Color.rgb(10, 38, 31), Color.rgb(21, 59, 47))).apply {
@@ -154,22 +205,22 @@ class MainActivity : Activity() {
             }
             elevation = 10.dp().toFloat()
         }, LinearLayout.LayoutParams(172.dp(), 172.dp()))
-        art.addView(label("حكايات وعِبر", 14f, GOLD, true).apply { gravity = Gravity.CENTER; setPadding(0, 8.dp(), 0, 0) })
+        art.addView(label("حكايات وعِبر", 14f, accentColor, true).apply { gravity = Gravity.CENTER; setPadding(0, 8.dp(), 0, 0) })
         main.addView(art, LinearLayout.LayoutParams(0, -1, 0.85f))
 
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
             setPadding(18.dp(), 12.dp(), 18.dp(), 10.dp())
-            background = rounded(Color.rgb(17, 49, 40), 22, Color.rgb(54, 91, 72))
+            background = rounded(Color.argb(142, 20, 52, 43), 22, Color.argb(190, accentColor))
             elevation = 5.dp().toFloat()
         }
-        numberView = label("المكتبة الصوتية", 12f, GOLD, true).apply { gravity = Gravity.CENTER }
+        numberView = label("المكتبة الصوتية", 12f, accentColor, true).apply { gravity = Gravity.CENTER }
         titleView = label("أهلاً بك في قصص الأنبياء", 22f, Color.WHITE, true).apply { gravity = Gravity.CENTER; setPadding(0, 5.dp(), 0, 3.dp()) }
         card.addView(numberView, LinearLayout.LayoutParams(-1, -2))
         card.addView(titleView, LinearLayout.LayoutParams(-1, -2))
         card.addView(label("اختر قصة من القائمة للاستماع", 11f, MUTED).apply { gravity = Gravity.CENTER })
         seekBar = SeekBar(this).apply {
-            progressTintList = android.content.res.ColorStateList.valueOf(GOLD)
+            progressTintList = android.content.res.ColorStateList.valueOf(accentColor)
             thumbTintList = android.content.res.ColorStateList.valueOf(Color.rgb(246, 220, 160))
             progressBackgroundTintList = android.content.res.ColorStateList.valueOf(Color.rgb(73, 104, 89))
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
@@ -356,13 +407,14 @@ class MainActivity : Activity() {
             val tile = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
                 setPadding(10.dp(), 7.dp(), 10.dp(), 7.dp())
-                background = rounded(if (index == currentIndex) Color.rgb(44, 83, 62) else Color.rgb(14, 43, 35), 13, if (index == currentIndex) GOLD else Color.rgb(39, 75, 61))
+                background = rounded(if (index == currentIndex) Color.argb(190, 44, 83, 62) else Color.argb(105, 14, 43, 35), 13, if (index == currentIndex) accentColor else Color.argb(120, accentColor))
                 setOnClickListener { playEpisode(index) }
             }
-            tile.addView(label("♫", 18f, GOLD, true).apply { gravity = Gravity.CENTER })
+            tile.addView(label("♫", 18f, accentColor, true).apply { gravity = Gravity.CENTER })
             tile.addView(label(ep.title, 11f, Color.WHITE, true).apply { gravity = Gravity.CENTER; maxLines = 2 })
             list.addView(tile, LinearLayout.LayoutParams(150.dp(), 66.dp()).apply { marginStart = 5.dp(); marginEnd = 5.dp() })
         }
+        updateStats()
         if (episodes.isNotEmpty()) {
             numberView.text = "${episodes.size} تسجيلاً صوتياً"
             titleView.text = "اختر القصة التي تريد سماعها"
@@ -392,12 +444,55 @@ class MainActivity : Activity() {
                     }
                     override fun onIsPlayingChanged(isPlaying: Boolean) { playButton.text = if (isPlaying) "Ⅱ" else "▶" }
                     override fun onPlaybackStateChanged(state: Int) {
-                        if (state == Player.STATE_ENDED && currentIndex < episodes.lastIndex) playEpisode(currentIndex + 1)
+                        if (state == Player.STATE_ENDED) handleEpisodeEnded()
                     }
                 })
                 restoreLastPlayback()
             } catch (_: Exception) { statusView.text = "تعذر تشغيل مشغل الصوت" }
         }, Executor { it.run() })
+    }
+
+    private fun handleEpisodeEnded() {
+        completedCount++
+        getSharedPreferences("qisas", MODE_PRIVATE).edit().putInt("completed_count", completedCount).apply()
+        updateStats()
+        when (playbackMode) {
+            1 -> playEpisode(currentIndex)
+            0 -> if (currentIndex < episodes.lastIndex) playEpisode(currentIndex + 1)
+                 else statusView.text = "انتهت آخر قصة في المكتبة."
+            else -> statusView.text = "انتهت القصة. اختر قصة أخرى للاستماع."
+        }
+    }
+
+    private fun playbackModeLabel() = when (playbackMode) {
+        1 -> "🔁 تكرار القصة"
+        2 -> "⏹ إيقاف عند النهاية"
+        else -> "⏭ انتقال تلقائي"
+    }
+
+    private fun updateStats() {
+        if (!::statsView.isInitialized) return
+        statsView.text = "القصص: " + episodes.size + " • مكتملة: " + completedCount + " • " + (listenedSeconds / 60) + " د"
+    }
+
+    private fun showThemePicker() {
+        val names = arrayOf("أخضر وذهبي", "أزرق ليلي", "بنفسجي", "نحاسي")
+        android.app.AlertDialog.Builder(this).setTitle("اختر مظهر التطبيق")
+            .setSingleChoiceItems(names, themeIndex) { dialog, which ->
+                themeIndex = which
+                getSharedPreferences("qisas", MODE_PRIVATE).edit().putInt("theme_index", which).apply()
+                dialog.dismiss(); recreate()
+            }.setNegativeButton("إلغاء", null).show()
+    }
+
+    private fun showPlaybackModePicker() {
+        val labels = arrayOf("انتقال تلقائي للقصة التالية", "تكرار القصة الحالية", "إيقاف عند نهاية القصة")
+        android.app.AlertDialog.Builder(this).setTitle("طريقة تشغيل القصص")
+            .setSingleChoiceItems(labels, playbackMode) { dialog, which ->
+                playbackMode = which
+                getSharedPreferences("qisas", MODE_PRIVATE).edit().putInt("playback_mode", which).apply()
+                dialog.dismiss(); recreate()
+            }.setNegativeButton("إلغاء", null).show()
     }
 
     private fun playEpisode(index: Int) {
@@ -417,7 +512,7 @@ class MainActivity : Activity() {
     private fun refreshTileSelection() {
         for (i in 0 until list.childCount) {
             val tile = list.getChildAt(i)
-            tile.background = rounded(if (i == currentIndex) Color.rgb(44, 83, 62) else Color.rgb(14, 43, 35), 13, if (i == currentIndex) GOLD else Color.rgb(39, 75, 61))
+            tile.background = rounded(if (i == currentIndex) Color.argb(190, 44, 83, 62) else Color.argb(105, 14, 43, 35), 13, if (i == currentIndex) accentColor else Color.argb(120, accentColor))
         }
     }
 
@@ -473,7 +568,7 @@ class MainActivity : Activity() {
         TextView(this).apply {
             text = symbol; textSize = if (primary) 27f else 20f; gravity = Gravity.CENTER
             setTextColor(if (primary) Color.rgb(14, 39, 30) else Color.WHITE)
-            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(if (primary) GOLD else Color.rgb(38, 83, 65)); if (primary) setStroke(2.dp(), Color.rgb(244, 220, 163)) }
+            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(if (primary) accentColor else Color.rgb(38, 83, 65)); if (primary) setStroke(2.dp(), Color.rgb(244, 220, 163)) }
             elevation = if (primary) 7.dp().toFloat() else 2.dp().toFloat()
             setOnClickListener { action() }; layoutParams = LinearLayout.LayoutParams(size.dp(), size.dp())
         }
@@ -497,7 +592,7 @@ class MainActivity : Activity() {
         super.onDestroy()
     }
     companion object {
-        private val GOLD = Color.rgb(224, 190, 119)
+        private val defaultGold = Color.rgb(224, 190, 119)
         private val MUTED = Color.rgb(166, 190, 177)
     }
 }
