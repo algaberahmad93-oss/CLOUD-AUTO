@@ -423,6 +423,7 @@ class MainActivity : Activity() {
 
     private fun stopPlaybackAndSave() {
         savePlaybackState()
+        resumePrefs.edit().putBoolean("was_playing", false).apply()
         controller?.stop()
         controller?.clearMediaItems()
         playButton.text = "▶"
