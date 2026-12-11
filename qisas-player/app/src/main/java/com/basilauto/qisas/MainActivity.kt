@@ -168,15 +168,15 @@ class MainActivity : Activity() {
 
         val main = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         val infoColumn = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL; setPadding(2.dp(), 4.dp(), 2.dp(), 4.dp()) }
-        locationInfo = label("هولولا\nالطقس: جارٍ التحديث...\n\nمواقيت الصلاة\nالفجر   --:--\n\nالظهر   --:--\n\nالعصر   --:--\n\nالمغرب   --:--\n\nالعشاء   --:--", 15f, Color.WHITE)
+        locationInfo = label("هولولا\nالطقس: جارٍ التحديث...\nمواقيت الصلاة\nالفجر   --:--\nالظهر   --:--\nالعصر   --:--\nالمغرب   --:--\nالعشاء   --:--", 13f, Color.WHITE)
         locationInfo.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-        locationInfo.setLineSpacing(8.dp().toFloat(), 1f)
+        locationInfo.setLineSpacing(2.dp().toFloat(), 1f)
         infoColumn.addView(locationInfo, LinearLayout.LayoutParams(-1, -2))
         countdownInfo = label("الصلاة القادمة: جارٍ الحساب...\nالمتبقي: --:--:--", 14f, GOLD, true).apply {
             gravity = Gravity.CENTER
             setLineSpacing(5.dp().toFloat(), 1f)
         }
-        infoColumn.addView(countdownInfo, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 12.dp() })
+        infoColumn.addView(countdownInfo, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 6.dp() })
         main.addView(infoColumn, LinearLayout.LayoutParams(0, -2, 0.90f))
         val art = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER }
         art.addView(TextView(this).apply {
@@ -268,7 +268,7 @@ class MainActivity : Activity() {
         if (Build.VERSION.SDK_INT >= 23 &&
             checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED &&
             checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
-            locationInfo.text = "هولولا\nالطقس: --\n\nمواقيت الصلاة\nالفجر   --:--\n\nالظهر   --:--\n\nالعصر   --:--\n\nالمغرب   --:--\n\nالعشاء   --:--"
+            locationInfo.text = "هولولا\nالطقس: --\nمواقيت الصلاة\nالفجر   --:--\nالظهر   --:--\nالعصر   --:--\nالمغرب   --:--\nالعشاء   --:--"
             return
         }
         try {
@@ -276,7 +276,7 @@ class MainActivity : Activity() {
             val providers = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
             val loc = providers.mapNotNull { p -> try { lm.getLastKnownLocation(p) } catch (_: Exception) { null } }.maxByOrNull { it.time }
             if (loc != null) loadLocationData(loc) else {
-                locationInfo.text = "هولولا\nالطقس: جارٍ تحديد الحالة...\n\nمواقيت الصلاة\nالفجر   --:--\n\nالظهر   --:--\n\nالعصر   --:--\n\nالمغرب   --:--\n\nالعشاء   --:--"
+                locationInfo.text = "هولولا\nالطقس: جارٍ تحديد الحالة...\nمواقيت الصلاة\nالفجر   --:--\nالظهر   --:--\nالعصر   --:--\nالمغرب   --:--\nالعشاء   --:--"
                 val provider = providers.firstOrNull { try { lm.isProviderEnabled(it) } catch (_: Exception) { false } }
                 if (provider != null) try {
                     lm.requestSingleUpdate(provider, object : LocationListener {
@@ -346,7 +346,7 @@ class MainActivity : Activity() {
                     append(weatherIcon + " " + (if (temp.isNaN()) "--" else String.format(Locale.US, "%.0f°", temp)) + "  " + condition + "\n\n")
                     append("مواقيت الصلاة\n")
                     prayers.forEach { (name, value) ->
-                        append(name + "      " + formatPrayerTime(value) + "\n\n")
+                        append(name + "      " + formatPrayerTime(value) + "\n")
                     }
                 }.trimEnd()
                 handler.post {
