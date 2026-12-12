@@ -736,6 +736,10 @@ class MainActivity : Activity() {
                             savePlaybackPosition()
                             controller?.pause()
                             controller?.seekTo(0L)
+                            if (currentIndex in episodes.indices) {
+                                getSharedPreferences("qisas", MODE_PRIVATE).edit()
+                                    .putLong("position_" + episodes[currentIndex].file.name, 0L).apply()
+                            }
                             seekBar.progress = 0
                             elapsed.text = "00:00"
                             playButton.text = "▶"
@@ -743,7 +747,7 @@ class MainActivity : Activity() {
                                 playerStateView.text = "✓ انتهت القصة • اختر قصة أخرى"
                                 playerStateView.setTextColor(GOLD)
                             }
-                            statusView.text = "انتهى播放 التسجيل • المكتبة جاهزة"
+                            statusView.text = "انتهى التسجيل • المكتبة جاهزة"
                         }
                     }
                 })
