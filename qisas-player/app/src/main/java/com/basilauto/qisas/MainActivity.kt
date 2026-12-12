@@ -81,7 +81,7 @@ class MainActivity : Activity() {
             for (i in 0 until array.length()) {
                 val item = array.optJSONObject(i) ?: continue
                 val text = item.optString("text", "").trim()
-                if (text.isNotEmpty()) {
+                if (text.isNotEmpty() && text.length <= 100) {
                     faithItems.add(FaithItem(
                         item.optBoolean("isHadith", false),
                         text,
@@ -337,10 +337,11 @@ class MainActivity : Activity() {
         duaTextView = label(currentFaithItem?.text ?: "الأدعية والأحاديث", 14f, Color.WHITE, true).apply {
             gravity = Gravity.CENTER
             textAlignment = View.TEXT_ALIGNMENT_CENTER
-            textSize = 23f
+            textSize = 17f
             setTypeface(typeface, Typeface.BOLD)
             maxLines = 2
-            ellipsize = android.text.TextUtils.TruncateAt.END
+            ellipsize = null
+            includeFontPadding = false
             visibility = if (duaSwitch.isChecked) View.VISIBLE else View.GONE
             setPadding(12.dp(), 0, 12.dp(), 0)
             setShadowLayer(1.5f, 0f, 1f, Color.rgb(0, 0, 0))
