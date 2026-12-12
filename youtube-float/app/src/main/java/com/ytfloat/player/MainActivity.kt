@@ -67,7 +67,7 @@ class MainActivity : Activity() {
         address = EditText(this).apply {
             hint = "ابحث عن فيديو في YouTube"
             textSize = 15f
-            singleLine = true
+            isSingleLine = true
             setTextColor(Color.WHITE)
             setHintTextColor(Color.LTGRAY)
             setPadding(12, 0, 12, 0)
