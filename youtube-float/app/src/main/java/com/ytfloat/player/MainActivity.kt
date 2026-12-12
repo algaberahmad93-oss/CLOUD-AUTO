@@ -44,7 +44,7 @@ class MainActivity : Activity() {
             setPadding(10, 8, 10, 8)
         }
         val title = TextView(this).apply {
-            text = "YT FLOAT"
+            text = "SMART YOUTUBE"
             textSize = 18f
             setTextColor(Color.WHITE)
             typeface = Typeface.DEFAULT_BOLD
@@ -65,7 +65,7 @@ class MainActivity : Activity() {
             setPadding(10, 0, 10, 8)
         }
         address = EditText(this).apply {
-            hint = "ابحث في YouTube أو الصق رابط فيديو"
+            hint = "ابحث عن فيديو في YouTube"
             textSize = 15f
             singleLine = true
             setTextColor(Color.WHITE)
@@ -107,7 +107,7 @@ class MainActivity : Activity() {
         }
         frame.addView(web, FrameLayout.LayoutParams(-1, -1))
         val floatButton = Button(this).apply {
-            text = "نافذة عائمة"
+            text = "مشغّل عائم"
             textSize = 13f
             setTextColor(Color.WHITE)
             setBackgroundColor(Color.rgb(210, 0, 35))
