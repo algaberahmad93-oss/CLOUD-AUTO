@@ -210,7 +210,7 @@ class MainActivity : Activity() {
                 text = "تنزيل الدفعة ${i+1}"; textSize = 12f; gravity = Gravity.CENTER
                 setTextColor(Color.WHITE); setPadding(8.dp(), 9.dp(), 8.dp(), 9.dp())
                 background = rounded(Color.rgb(32, 75, 58), 12, accentColor)
-                setOnClickListener { startBatchDownload(i) }; isFocusable = true; isFocusableInTouchMode = true; minimumHeight = 54.dp()
+                setOnClickListener { startBatchDownload(i) }; isFocusable = true; isFocusableInTouchMode = true; minimumHeight = 54.dp(); onFocusChangeListener = View.OnFocusChangeListener { v, focused -> v.scaleX = if (focused) 1.06f else 1f; v.scaleY = if (focused) 1.06f else 1f; v.background = rounded(if (focused) accentColor else Color.rgb(32,75,58), 12, if (focused) Color.WHITE else accentColor); (v as TextView).setTextColor(if (focused) Color.rgb(12,35,27) else Color.WHITE) }
             }
             batchButtons.add(b)
             batchesRow.addView(b, LinearLayout.LayoutParams(0, 42.dp(), 1f).apply { marginStart = 4.dp(); marginEnd = 4.dp() })
@@ -446,7 +446,7 @@ class MainActivity : Activity() {
                 orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
                 setPadding(10.dp(), 7.dp(), 10.dp(), 7.dp())
                 background = rounded(if (index == currentIndex) Color.argb(190, 44, 83, 62) else Color.argb(105, 14, 43, 35), 13, if (index == currentIndex) accentColor else Color.argb(120, Color.red(accentColor), Color.green(accentColor), Color.blue(accentColor)))
-                setOnClickListener { playEpisode(index) }; isFocusable = true; isFocusableInTouchMode = true; minimumHeight = 82.dp(); onFocusChangeListener = View.OnFocusChangeListener { v, focused -> v.alpha = if (focused) 1f else 0.88f; v.scaleX = if (focused) 1.04f else 1f; v.scaleY = if (focused) 1.04f else 1f }
+                setOnClickListener { playEpisode(index) }; isFocusable = true; isFocusableInTouchMode = true; minimumHeight = 82.dp(); onFocusChangeListener = View.OnFocusChangeListener { v, focused -> v.alpha = 1f; v.scaleX = if (focused) 1.07f else 1f; v.scaleY = if (focused) 1.07f else 1f; v.background = rounded(if (focused) accentColor else Color.argb(105,14,43,35), 13, if (focused) Color.WHITE else accentColor) }
             }
             tile.addView(label("♫", 18f, accentColor, true).apply { gravity = Gravity.CENTER })
             tile.addView(label(ep.title, 11f, Color.WHITE, true).apply { gravity = Gravity.CENTER; maxLines = 2 })
@@ -598,7 +598,7 @@ class MainActivity : Activity() {
             setTextColor(Color.WHITE); setPadding(18.dp(), 8.dp(), 18.dp(), 8.dp())
             background = rounded(Color.rgb(38, 83, 65), 14, Color.TRANSPARENT)
             isFocusable = true; isFocusableInTouchMode = true; minimumHeight = 54.dp()
-            onFocusChangeListener = View.OnFocusChangeListener { v, focused -> v.alpha = if (focused) 1f else 0.82f; v.scaleX = if (focused) 1.06f else 1f; v.scaleY = if (focused) 1.06f else 1f }
+            onFocusChangeListener = View.OnFocusChangeListener { v, focused -> v.alpha = 1f; v.scaleX = if (focused) 1.08f else 1f; v.scaleY = if (focused) 1.08f else 1f; v.background = rounded(if (focused) accentColor else Color.rgb(38,83,65), 14, if (focused) Color.WHITE else Color.TRANSPARENT); (v as TextView).setTextColor(if (focused) Color.rgb(12,35,27) else Color.WHITE) }
             setOnClickListener { action() }
         }
 
@@ -718,7 +718,7 @@ class MainActivity : Activity() {
             setTextColor(if (primary) Color.rgb(14, 39, 30) else Color.WHITE)
             background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(if (primary) accentColor else Color.rgb(38, 83, 65)); if (primary) setStroke(2.dp(), Color.rgb(244, 220, 163)) }
             elevation = if (primary) 7.dp().toFloat() else 2.dp().toFloat()
-            setOnClickListener { action() }; isFocusable = true; isFocusableInTouchMode = true; minWidth = size.dp(); minHeight = size.dp(); layoutParams = LinearLayout.LayoutParams(size.dp(), size.dp()); onFocusChangeListener = View.OnFocusChangeListener { v, focused -> v.alpha = if (focused) 1f else 0.82f; v.scaleX = if (focused) 1.08f else 1f; v.scaleY = if (focused) 1.08f else 1f }
+            setOnClickListener { action() }; isFocusable = true; isFocusableInTouchMode = true; minWidth = size.dp(); minHeight = size.dp(); layoutParams = LinearLayout.LayoutParams(size.dp(), size.dp()); onFocusChangeListener = View.OnFocusChangeListener { v, focused -> v.alpha = 1f; v.scaleX = if (focused) 1.10f else 1f; v.scaleY = if (focused) 1.10f else 1f; v.background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(if (focused) accentColor else Color.rgb(38,83,65)); if (focused) setStroke(3.dp(), Color.WHITE) }; (v as TextView).setTextColor(if (focused && !primary) Color.rgb(12,35,27) else if (primary) Color.rgb(14,39,30) else Color.WHITE) }
         }
     private fun rounded(color: Int, radius: Int, stroke: Int) = GradientDrawable().apply { setColor(color); cornerRadius = radius.dp().toFloat(); if (stroke != Color.TRANSPARENT) setStroke(1.dp(), stroke) }
     private fun space(width: Int) = View(this).apply { layoutParams = LinearLayout.LayoutParams(width.dp(), 1) }
