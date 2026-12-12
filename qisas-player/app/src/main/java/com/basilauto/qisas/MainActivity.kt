@@ -233,7 +233,7 @@ class MainActivity : Activity() {
             contentDescription = "تنزيل مكتبة قصص الأنبياء"
             setOnFocusChangeListener { v, focused ->
                 background = rounded(
-                    if (focused) Color.rgb(255, 224, 145) else GOLD,
+                    if (focused) Color.rgb(255, 215, 0) else GOLD,
                     22,
                     if (focused) Color.WHITE else Color.rgb(245, 220, 163)
                 )
@@ -734,12 +734,17 @@ class MainActivity : Activity() {
                 isClickable = true
                 setOnFocusChangeListener { v, focused ->
                     v.background = GradientDrawable().apply {
-                        setColor(if (focused || index == currentIndex) Color.rgb(44, 83, 62) else Color.rgb(14, 43, 35))
+                        setColor(if (focused) Color.rgb(255, 215, 0) else if (index == currentIndex) Color.rgb(44, 83, 62) else Color.rgb(14, 43, 35))
                         cornerRadius = 13.dp().toFloat()
-                        setStroke(if (focused) 3.dp() else 1.dp(), if (focused) Color.WHITE else if (index == currentIndex) GOLD else Color.rgb(39, 75, 61))
+                        setStroke(if (focused) 3.dp() else 1.dp(), if (focused) Color.rgb(255, 255, 255) else if (index == currentIndex) GOLD else Color.rgb(39, 75, 61))
                     }
                     v.scaleX = if (focused) 1.08f else 1f
                     v.scaleY = if (focused) 1.08f else 1f
+                    (v as ViewGroup).let { group ->
+                        for (childIndex in 0 until group.childCount) {
+                            (group.getChildAt(childIndex) as? TextView)?.setTextColor(if (focused) Color.rgb(20, 35, 20) else Color.WHITE)
+                        }
+                    }
                     v.elevation = if (focused) 12.dp().toFloat() else 2.dp().toFloat()
                 }
                 setOnClickListener { playEpisode(index) }
@@ -883,7 +888,7 @@ class MainActivity : Activity() {
             setOnFocusChangeListener { v, focused ->
                 background = GradientDrawable().apply {
                     shape = GradientDrawable.OVAL
-                    setColor(if (focused) Color.rgb(255, 224, 145) else if (primary) GOLD else Color.rgb(38, 83, 65))
+                    setColor(if (focused) Color.rgb(255, 215, 0) else if (primary) GOLD else Color.rgb(38, 83, 65))
                     setStroke(if (focused) 3.dp() else if (primary) 2.dp() else 1.dp(), if (focused) Color.WHITE else Color.rgb(244, 220, 163))
                 }
                 setTextColor(if (focused || primary) Color.rgb(14, 39, 30) else Color.WHITE)
