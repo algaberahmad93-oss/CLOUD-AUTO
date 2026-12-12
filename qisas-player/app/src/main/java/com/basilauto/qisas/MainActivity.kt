@@ -62,6 +62,7 @@ class MainActivity : Activity() {
     private lateinit var list: LinearLayout
     private var seeking = false
     private var lastPositionSaveAt = 0L
+    private var resumePromptShown = false
 
     private lateinit var duaTextView: TextView
     private var duaOrderIndex = 0
@@ -287,8 +288,8 @@ class MainActivity : Activity() {
         val controls = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; layoutDirection = View.LAYOUT_DIRECTION_LTR; setPadding(0, 7.dp(), 0, 2.dp()) }
         controls.addView(roundControl("⏮", 44, false) { playEpisode(currentIndex - 1, false) })
         controls.addView(space(4))
-        controls.addView(roundControl("−10", 34, false) { seekBy(-10_000L) })
-        controls.addView(space(7))
+        controls.addView(roundControl("−10", 29, false) { seekBy(-10_000L) })
+        controls.addView(space(5))
         playButton = roundControl("▶", 62, true) {
             val p = controller
             if (p == null) statusView.text = "يتم تجهيز مشغل الصوت..."
@@ -297,8 +298,8 @@ class MainActivity : Activity() {
             else playEpisode(currentIndex)
         }
         controls.addView(playButton)
-        controls.addView(space(7))
-        controls.addView(roundControl("+10", 34, false) { seekBy(10_000L) })
+        controls.addView(space(5))
+        controls.addView(roundControl("+10", 29, false) { seekBy(10_000L) })
         controls.addView(space(7))
         controls.addView(roundControl("⏭", 44, false) { playEpisode(currentIndex + 1, false) })
         card.addView(controls)
@@ -331,7 +332,7 @@ class MainActivity : Activity() {
         duaTextView = label(nextDua(), 14f, Color.WHITE, true).apply {
             gravity = Gravity.CENTER
             textAlignment = View.TEXT_ALIGNMENT_CENTER
-            textSize = 22f
+            textSize = 27f
             setTypeface(typeface, Typeface.BOLD)
             maxLines = 2
             ellipsize = android.text.TextUtils.TruncateAt.END
@@ -348,7 +349,7 @@ class MainActivity : Activity() {
         }
         duaFooter.addView(duaSwitch, LinearLayout.LayoutParams(-2, -1))
         duaFooter.addView(duaTextView, LinearLayout.LayoutParams(0, -1, 1f))
-        root.addView(duaFooter, LinearLayout.LayoutParams(-1, 62.dp()).apply { topMargin = 4.dp() })
+        root.addView(duaFooter, LinearLayout.LayoutParams(-1, 68.dp()).apply { topMargin = 4.dp() })
         setContentView(root)
         root.post { downloadButton.requestFocus() }
     }
@@ -726,8 +727,28 @@ class MainActivity : Activity() {
                         }
                     }
                 })
+                promptLastEpisodeOnLaunch()
             } catch (_: Exception) { statusView.text = "تعذر تشغيل مشغل الصوت" }
         }, Executor { it.run() })
+    }
+
+    private fun promptLastEpisodeOnLaunch() {
+        if (resumePromptShown || episodes.isEmpty()) return
+        val prefs = getSharedPreferences("qisas", MODE_PRIVATE)
+        val savedName = prefs.getString("last_episode", null) ?: return
+        val index = episodes.indexOfFirst { it.file.name == savedName }
+        if (index < 0) return
+        val savedPosition = prefs.getLong("position_" + savedName, 0L)
+        if (savedPosition < 5_000L) return
+        resumePromptShown = true
+        currentIndex = index
+        AlertDialog.Builder(this)
+            .setTitle(episodes[index].title)
+            .setMessage("وجدنا أنك توقفت عند هذه القصة. هل تريد إكمال الاستماع من حيث توقفت أم البدء من جديد؟")
+            .setPositiveButton("إكمال من حيث توقفت") { _, _ -> startEpisode(index, savedPosition) }
+            .setNegativeButton("ابدأ من جديد") { _, _ -> startEpisode(index, 0L) }
+            .setOnCancelListener { resumePromptShown = true }
+            .show()
     }
 
     private fun playEpisode(index: Int, askResume: Boolean = true) {
@@ -795,7 +816,7 @@ class MainActivity : Activity() {
         TextView(this).apply { this.text = text; textSize = size; setTextColor(color); if (bold) setTypeface(typeface, Typeface.BOLD); gravity = Gravity.CENTER_VERTICAL; includeFontPadding = false }
     private fun roundControl(symbol: String, size: Int, primary: Boolean, action: () -> Unit): TextView =
         TextView(this).apply {
-            text = symbol; isFocusable = true; isFocusableInTouchMode = true; textSize = if (primary) 30f else if (symbol == "−10" || symbol == "+10") 16f else 21f; gravity = Gravity.CENTER
+            text = symbol; isFocusable = true; isFocusableInTouchMode = true; textSize = if (primary) 30f else if (symbol == "−10" || symbol == "+10") 13f else 21f; gravity = Gravity.CENTER
             contentDescription = when (symbol) { "▶" -> "تشغيل أو إيقاف مؤقت"; "⏮" -> "القصة السابقة"; "⏭" -> "القصة التالية"; else -> symbol }
             setTextColor(if (primary) Color.rgb(14, 39, 30) else Color.WHITE)
             background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(if (primary) GOLD else Color.rgb(38, 83, 65)); if (primary) setStroke(2.dp(), Color.rgb(244, 220, 163)) }
