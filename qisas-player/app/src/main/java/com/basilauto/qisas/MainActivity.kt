@@ -94,7 +94,7 @@ class MainActivity : Activity() {
             for (i in 0 until array.length()) {
                 val item = array.optJSONObject(i) ?: continue
                 val text = item.optString("text", "").trim()
-                if (text.isNotEmpty()) {
+                if (text.isNotEmpty() && text.length <= 100) {
                     faithItems.add(FaithItem(
                         item.optBoolean("isHadith", false),
                         text,
@@ -247,20 +247,20 @@ class MainActivity : Activity() {
             LinearLayout.LayoutParams(-1, 1.dp()).apply { topMargin = 3.dp(); bottomMargin = 8.dp() })
 
         val main = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        val infoColumn = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL; setPadding(2.dp(), 4.dp(), 2.dp(), 4.dp()) }
+        val infoColumn = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(2.dp(), 0, 2.dp(), 0) }
         locationInfo = label("هولولا\nالطقس: جارٍ التحديث...\nمواقيت الصلاة\nالفجر   --:--\nالظهر   --:--\nالعصر   --:--\nالمغرب   --:--\nالعشاء   --:--", 12f, Color.WHITE)
         locationInfo.gravity = Gravity.CENTER
-        locationInfo.setPadding(9.dp(), 7.dp(), 9.dp(), 7.dp())
+        locationInfo.setPadding(0, 0, 4.dp(), 0)
         locationInfo.setLineSpacing(2.dp().toFloat(), 1f)
-        locationInfo.background = rounded(Color.rgb(13, 45, 36), 13, Color.rgb(111, 139, 103))
-        infoColumn.addView(locationInfo, LinearLayout.LayoutParams(-1, -2))
+        locationInfo.background = null
+        infoColumn.addView(locationInfo, LinearLayout.LayoutParams(0, -2, 1f))
         countdownInfo = label("الصلاة القادمة\nجارٍ الحساب...", 12f, GOLD, true).apply {
             gravity = Gravity.CENTER
-            setPadding(7.dp(), 7.dp(), 7.dp(), 7.dp())
+            setPadding(4.dp(), 0, 0, 0)
             setLineSpacing(2.dp().toFloat(), 1f)
-            background = rounded(Color.rgb(24, 57, 44), 13, GOLD)
+            background = null
         }
-        infoColumn.addView(countdownInfo, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 6.dp() })
+        infoColumn.addView(countdownInfo, LinearLayout.LayoutParams(0, -2, 0.85f))
         main.addView(infoColumn, LinearLayout.LayoutParams(0, -2, 0.90f))
         val art = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER }
         art.addView(TextView(this).apply {
@@ -398,7 +398,7 @@ class MainActivity : Activity() {
     private fun updatePrayerCountdown() {
         if (!::locationInfo.isInitialized || !::countdownInfo.isInitialized) return
         if (prayerTimes.isEmpty()) {
-            countdownInfo.text = "الصلاة القادمة\\nجارٍ حساب الوقت المتبقي..."
+            countdownInfo.text = "الوقت المتبقي\\nجارٍ الحساب..."
             return
         }
         val now = System.currentTimeMillis()
@@ -435,13 +435,13 @@ class MainActivity : Activity() {
 
         // القسم الثاني: العدّ التنازلي منفصل تماماً عن قائمة المواعيد.
         if (upcoming == null || nextPrayerAtMillis <= now) {
-            countdownInfo.text = "الصلاة القادمة\\nجارٍ تحديث الموعد..."
+            countdownInfo.text = "الوقت المتبقي\\nجارٍ تحديث الموعد..."
         } else {
             val totalSeconds = (nextPrayerAtMillis - now) / 1000L
             val hours = totalSeconds / 3600L
             val minutes = (totalSeconds % 3600L) / 60L
             val seconds = totalSeconds % 60L
-            countdownInfo.text = "الوقت المتبقي لصلاة $nextPrayerName\\n" +
+            countdownInfo.text = "الوقت المتبقي\\n$nextPrayerName " +
                 String.format(Locale.US, "%02d:%02d:%02d", hours, minutes, seconds)
         }
     }
