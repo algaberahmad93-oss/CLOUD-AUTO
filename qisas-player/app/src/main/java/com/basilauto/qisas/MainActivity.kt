@@ -227,30 +227,13 @@ class MainActivity : Activity() {
             setLineSpacing(5.dp().toFloat(), 1f)
         }
         infoColumn.addView(countdownInfo, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 6.dp() })
-        main.addView(infoColumn, LinearLayout.LayoutParams(0, -2, 0.90f))
-        val art = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER }
-        art.addView(TextView(this).apply {
-            text = "۞"; textSize = 78f; gravity = Gravity.CENTER; setTextColor(GOLD)
-            typeface = Typeface.create("serif", Typeface.NORMAL)
-            background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                intArrayOf(Color.rgb(36, 83, 65), Color.rgb(10, 38, 31), Color.rgb(21, 59, 47))).apply {
-                shape = GradientDrawable.OVAL; setStroke(2.dp(), Color.rgb(174, 139, 75))
-            }
-            elevation = 10.dp().toFloat()
-        }, LinearLayout.LayoutParams(172.dp(), 172.dp()))
-        art.addView(label("حكايات وعِبر", 14f, GOLD, true).apply { gravity = Gravity.CENTER; setPadding(0, 8.dp(), 0, 0) })
-        main.addView(art, LinearLayout.LayoutParams(0, -1, 0.55f))
-
+        main.addView(infoColumn, LinearLayout.LayoutParams(0, -2, 0.78f))
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            setPadding(12.dp(), 10.dp(), 12.dp(), 8.dp())
-            background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                intArrayOf(Color.rgb(20, 52, 43), Color.rgb(9, 31, 27), Color.rgb(17, 44, 36))).apply {
-                cornerRadius = 22.dp().toFloat()
-                setStroke(1.dp(), Color.rgb(112, 137, 101))
-            }
-            elevation = 8.dp().toFloat()
+            setPadding(0, 0, 0, 0)
+            setBackgroundColor(Color.TRANSPARENT)
+            elevation = 0f
         }
         val playerHeader = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -261,53 +244,32 @@ class MainActivity : Activity() {
         playerHeader.addView(label("نبيل العوضي", 10f, MUTED))
         card.addView(playerHeader, LinearLayout.LayoutParams(-1, -2))
 
-        val albumStage = FrameLayout(this).apply {
-            background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                intArrayOf(Color.rgb(39, 91, 67), Color.rgb(12, 42, 34), Color.rgb(31, 69, 53))).apply {
-                cornerRadius = 18.dp().toFloat()
-                setStroke(1.dp(), Color.rgb(150, 125, 75))
-            }
-        }
-        val disc = TextView(this).apply {
-            text = "۞"
-            textSize = 48f
-            gravity = Gravity.CENTER
-            setTextColor(GOLD)
-            typeface = Typeface.create("serif", Typeface.NORMAL)
-            background = GradientDrawable().apply {
-                shape = GradientDrawable.OVAL
-                setColor(Color.rgb(10, 34, 28))
-                setStroke(3.dp(), Color.rgb(174, 139, 75))
-            }
-            elevation = 5.dp().toFloat()
-        }
-        discView = disc
-        albumStage.addView(disc, FrameLayout.LayoutParams(76.dp(), 76.dp(), Gravity.CENTER))
+        // Simple, unframed equalizer lines: animate only while audio is playing.
+        val albumStage = FrameLayout(this)
         val equalizer = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            setPadding(5.dp(), 3.dp(), 5.dp(), 3.dp())
-            background = rounded(Color.rgb(8, 29, 24), 12, Color.rgb(66, 104, 79))
         }
-        listOf(9, 17, 12, 22, 14, 19, 8).forEachIndexed { index, h ->
+        listOf(14, 25, 18, 34, 22, 42, 17, 30, 45, 20, 36, 24, 40, 16, 29, 21, 38).forEachIndexed { index, h ->
             val bar = View(this).apply {
-                background = rounded(GOLD, 4, GOLD)
+                background = GradientDrawable().apply {
+                    setColor(GOLD)
+                    cornerRadius = 2.dp().toFloat()
+                }
                 pivotY = h.dp().toFloat()
             }
-            equalizer.addView(bar, LinearLayout.LayoutParams(3.dp(), h.dp()).apply {
-                marginStart = 2.dp(); marginEnd = 2.dp()
+            equalizer.addView(bar, LinearLayout.LayoutParams(4.dp(), h.dp()).apply {
+                marginStart = 3.dp(); marginEnd = 3.dp()
             })
-            equalizerAnimations.add(ObjectAnimator.ofFloat(bar, "scaleY", 0.35f, 1.0f, 0.45f).apply {
-                duration = 420L + index * 75L
+            equalizerAnimations.add(ObjectAnimator.ofFloat(bar, "scaleY", 0.22f, 1.0f, 0.35f).apply {
+                duration = 360L + index * 55L
                 repeatCount = ValueAnimator.INFINITE
                 repeatMode = ValueAnimator.REVERSE
             })
         }
-        albumStage.addView(equalizer, FrameLayout.LayoutParams(-2, 28.dp(), Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply {
-            bottomMargin = 7.dp()
-        })
-        card.addView(albumStage, LinearLayout.LayoutParams(-1, 112.dp()).apply {
-            topMargin = 8.dp(); bottomMargin = 7.dp()
+        albumStage.addView(equalizer, FrameLayout.LayoutParams(-1, -1, Gravity.CENTER))
+        card.addView(albumStage, LinearLayout.LayoutParams(-1, 58.dp()).apply {
+            topMargin = 2.dp(); bottomMargin = 3.dp()
         })
 
         numberView = label("المكتبة الصوتية", 10f, GOLD, true).apply { gravity = Gravity.CENTER }
@@ -321,7 +283,7 @@ class MainActivity : Activity() {
         playerStateView = label("● جاهز للاستماع", 10f, GOLD, true).apply {
             gravity = Gravity.CENTER
             setPadding(10.dp(), 4.dp(), 10.dp(), 4.dp())
-            background = rounded(Color.rgb(8, 34, 27), 16, Color.rgb(82, 125, 89))
+            setBackgroundColor(Color.TRANSPARENT)
         }
         card.addView(playerStateView, LinearLayout.LayoutParams(-2, -2).apply {
             topMargin = 4.dp(); bottomMargin = 2.dp()
@@ -385,9 +347,9 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
-            setPadding(6.dp(), 3.dp(), 6.dp(), 3.dp())
-            background = rounded(Color.rgb(13, 43, 34), 16, Color.rgb(95, 119, 83))
-            elevation = 4.dp().toFloat()
+            setPadding(0, 2.dp(), 0, 2.dp())
+            setBackgroundColor(Color.TRANSPARENT)
+            elevation = 0f
         }
         val duaPrefs = getSharedPreferences("qisas", MODE_PRIVATE)
         val duaSwitch = Switch(this).apply {
@@ -399,9 +361,9 @@ class MainActivity : Activity() {
         contentKindView = label("🤲\nدعاء", 13f, GOLD, true).apply {
             gravity = Gravity.CENTER
             textAlignment = View.TEXT_ALIGNMENT_CENTER
-            setPadding(4.dp(), 4.dp(), 4.dp(), 4.dp())
-            background = rounded(Color.rgb(35, 75, 57), 12, Color.rgb(180, 145, 83))
-            minWidth = 82.dp()
+            setPadding(2.dp(), 2.dp(), 2.dp(), 2.dp())
+            setBackgroundColor(Color.TRANSPARENT)
+            minWidth = 72.dp()
         }
         val faithTextPanel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -843,19 +805,8 @@ class MainActivity : Activity() {
     private fun setPlayerMotion(playing: Boolean) {
         if (playing) {
             equalizerAnimations.forEach { if (!it.isStarted) it.start() }
-            if (discPulse == null) {
-                discPulse = ObjectAnimator.ofFloat(discView, "scaleX", 1.0f, 1.045f, 1.0f).apply {
-                    duration = 1500L
-                    repeatCount = ValueAnimator.INFINITE
-                    repeatMode = ValueAnimator.RESTART
-                }
-            }
-            if (discPulse?.isStarted != true) discPulse?.start()
         } else {
             equalizerAnimations.forEach { it.cancel() }
-            discPulse?.cancel()
-            discView?.scaleX = 1f
-            discView?.scaleY = 1f
         }
     }
 
@@ -947,23 +898,29 @@ class MainActivity : Activity() {
         TextView(this).apply { this.text = text; textSize = size; setTextColor(color); if (bold) setTypeface(typeface, Typeface.BOLD); gravity = Gravity.CENTER_VERTICAL; includeFontPadding = false }
     private fun roundControl(symbol: String, size: Int, primary: Boolean, action: () -> Unit): TextView =
         TextView(this).apply {
-            text = symbol; isFocusable = true; isFocusableInTouchMode = true; textSize = if (primary) 30f else if (symbol == "−10" || symbol == "+10") 13f else 21f; gravity = Gravity.CENTER
-            contentDescription = when (symbol) { "▶" -> "تشغيل أو إيقاف مؤقت"; "⏮" -> "القصة السابقة"; "⏭" -> "القصة التالية"; "−10" -> "رجوع عشر ثوانٍ"; "+10" -> "تقديم عشر ثوانٍ"; else -> symbol }
-            setTextColor(if (primary) Color.rgb(14, 39, 30) else Color.WHITE)
-            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(if (primary) GOLD else Color.rgb(38, 83, 65)); if (primary) setStroke(2.dp(), Color.rgb(244, 220, 163)) }
-            elevation = if (primary) 7.dp().toFloat() else 2.dp().toFloat()
-            setOnFocusChangeListener { v, focused ->
-                background = GradientDrawable().apply {
-                    shape = GradientDrawable.OVAL
-                    setColor(if (focused) Color.rgb(255, 224, 145) else if (primary) GOLD else Color.rgb(38, 83, 65))
-                    setStroke(if (focused) 3.dp() else if (primary) 2.dp() else 1.dp(), if (focused) Color.WHITE else Color.rgb(244, 220, 163))
-                }
-                setTextColor(if (focused || primary) Color.rgb(14, 39, 30) else Color.WHITE)
-                v.scaleX = if (focused) 1.12f else 1f
-                v.scaleY = if (focused) 1.12f else 1f
-                v.elevation = if (focused) 14.dp().toFloat() else 3.dp().toFloat()
+            text = symbol
+            isFocusable = true
+            isFocusableInTouchMode = true
+            textSize = if (primary) 30f else if (symbol == "−10" || symbol == "+10") 15f else 23f
+            gravity = Gravity.CENTER
+            contentDescription = when (symbol) {
+                "▶" -> "تشغيل أو إيقاف مؤقت"
+                "⏮" -> "القصة السابقة"
+                "⏭" -> "القصة التالية"
+                "−10" -> "رجوع عشر ثوانٍ"
+                "+10" -> "تقديم عشر ثوانٍ"
+                else -> symbol
             }
-            setOnClickListener { action() }; layoutParams = LinearLayout.LayoutParams(size.dp(), size.dp())
+            setTextColor(if (primary) GOLD else Color.WHITE)
+            setBackgroundColor(Color.TRANSPARENT)
+            elevation = 0f
+            setOnFocusChangeListener { v, focused ->
+                setTextColor(if (focused || primary) GOLD else Color.WHITE)
+                v.scaleX = if (focused) 1.10f else 1f
+                v.scaleY = if (focused) 1.10f else 1f
+            }
+            setOnClickListener { action() }
+            layoutParams = LinearLayout.LayoutParams(size.dp(), size.dp())
         }
     private fun rounded(color: Int, radius: Int, stroke: Int) = GradientDrawable().apply { setColor(color); cornerRadius = radius.dp().toFloat(); setStroke(1.dp(), stroke) }
     private fun space(width: Int) = View(this).apply { layoutParams = LinearLayout.LayoutParams(width.dp(), 1) }
