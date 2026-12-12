@@ -10,8 +10,17 @@ android {
   versionName '1.5-TV'
   ndk { abiFilters 'armeabi-v7a' }
  }
+ signingConfigs {
+  release {
+   storeFile file(System.getenv('QISAS_KEYSTORE_FILE') ?: 'qisas-release.jks')
+   storePassword System.getenv('QISAS_KEYSTORE_PASSWORD')
+   keyAlias System.getenv('QISAS_KEY_ALIAS') ?: 'qisas-release'
+   keyPassword System.getenv('QISAS_KEY_PASSWORD')
+  }
+ }
  buildTypes {
-  debug {
+  release {
+   signingConfig signingConfigs.release
    minifyEnabled true
    shrinkResources true
    proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
