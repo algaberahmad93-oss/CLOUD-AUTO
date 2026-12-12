@@ -5,6 +5,12 @@ import android.app.DownloadManager
 import android.content.*
 import android.net.Uri
 import android.os.*
+import android.location.Location
+import android.location.LocationManager
+import android.Manifest
+import android.content.pm.PackageManager
+import java.util.Calendar
+import kotlin.math.*
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -62,6 +68,19 @@ class MainActivity : Activity() {
     private lateinit var duration: TextView
     private lateinit var downloadButton: TextView
     private lateinit var progressBar: ProgressBar
+    private lateinit var prayerView: TextView
+    private lateinit var faithView: TextView
+    private var faithIndex = -1
+    private val faithItems = listOf(
+        Triple("حديث نبوي", "إنما الأعمال بالنيات، وإنما لكل امرئ ما نوى.", "صحيح البخاري 1 • صحيح مسلم 1907"),
+        Triple("حديث نبوي", "لا يؤمن أحدكم حتى يحب لأخيه ما يحب لنفسه.", "صحيح البخاري 13 • صحيح مسلم 45"),
+        Triple("حديث نبوي", "من كان يؤمن بالله واليوم الآخر فليقل خيراً أو ليصمت.", "صحيح البخاري 6018 • صحيح مسلم 47"),
+        Triple("ذكر", "سبحان الله وبحمده.", "صحيح البخاري 6405 • صحيح مسلم 2691"),
+        Triple("ذكر", "لا حول ولا قوة إلا بالله.", "صحيح البخاري 6384 • صحيح مسلم 2704"),
+        Triple("دعاء", "اللهم أعني على ذكرك وشكرك وحسن عبادتك.", "سنن أبي داود 1522 • سنن النسائي 1303"),
+        Triple("دعاء", "ربنا آتنا في الدنيا حسنة وفي الآخرة حسنة وقنا عذاب النار.", "القرآن الكريم • البقرة: 201"),
+        Triple("ذكر", "أستغفر الله وأتوب إليه.", "صحيح البخاري 6307")
+    )
     private lateinit var list: LinearLayout
     private var seeking = false
     private var themeIndex = 0
@@ -138,6 +157,8 @@ class MainActivity : Activity() {
         registerReceiver(completeReceiver, IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE))
         buildInterface()
         refreshEpisodes()
+        showNextFaithItem()
+        updatePrayerFromDeviceLocation()
         connectPlayback()
         handler.post(progressTask)
         if (batchDownloadIds.any { it > 0 }) updateDownloadProgress()
@@ -146,7 +167,7 @@ class MainActivity : Activity() {
     private fun buildInterface() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(22.dp(), 12.dp(), 22.dp(), 10.dp())
+            setPadding(30.dp(), 18.dp(), 30.dp(), 18.dp())
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
                 intArrayOf(backgroundTop, backgroundBottom, backgroundTop))
@@ -173,7 +194,7 @@ class MainActivity : Activity() {
                 text = "تنزيل الدفعة ${i+1}"; textSize = 12f; gravity = Gravity.CENTER
                 setTextColor(Color.WHITE); setPadding(8.dp(), 9.dp(), 8.dp(), 9.dp())
                 background = rounded(Color.rgb(32, 75, 58), 12, accentColor)
-                setOnClickListener { startBatchDownload(i) }
+                setOnClickListener { startBatchDownload(i) }; isFocusable = true; isFocusableInTouchMode = true; minHeight = 54.dp()
             }
             batchButtons.add(b)
             batchesRow.addView(b, LinearLayout.LayoutParams(0, 42.dp(), 1f).apply { marginStart = 4.dp(); marginEnd = 4.dp() })
@@ -207,8 +228,8 @@ class MainActivity : Activity() {
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
             setPadding(18.dp(), 12.dp(), 18.dp(), 10.dp())
-            background = rounded(Color.argb(142, 20, 52, 43), 22, Color.argb(190, Color.red(accentColor), Color.green(accentColor), Color.blue(accentColor)))
-            elevation = 5.dp().toFloat()
+            background = rounded(Color.argb(24, 20, 52, 43), 22, Color.TRANSPARENT)
+            elevation = 0f
         }
         numberView = label("المكتبة الصوتية", 12f, accentColor, true).apply { gravity = Gravity.CENTER }
         titleView = label("أهلاً بك في قصص الأنبياء", 22f, Color.WHITE, true).apply { gravity = Gravity.CENTER; setPadding(0, 5.dp(), 0, 3.dp()) }
@@ -233,9 +254,9 @@ class MainActivity : Activity() {
         times.addView(duration, LinearLayout.LayoutParams(0, -2, 1f))
         card.addView(times)
         val controls = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; layoutDirection = View.LAYOUT_DIRECTION_LTR; setPadding(0, 7.dp(), 0, 2.dp()) }
-        controls.addView(roundControl("⏮", 48, false) { playEpisode(currentIndex - 1) })
+        controls.addView(roundControl("⏮", 64, false) { playEpisode(currentIndex - 1) })
         controls.addView(space(14))
-        playButton = roundControl("▶", 66, true) {
+        playButton = roundControl("▶", 78, true) {
             val p = controller
             if (p == null) statusView.text = "يتم تجهيز مشغل الصوت..."
             else if (p.isPlaying) p.pause()
@@ -244,13 +265,25 @@ class MainActivity : Activity() {
         }
         controls.addView(playButton)
         controls.addView(space(8))
-        stopButton = roundControl("■", 42, false) { stopPlaybackAndSave() }
+        stopButton = roundControl("■", 62, false) { stopPlaybackAndSave() }
         controls.addView(stopButton)
         controls.addView(space(8))
-        controls.addView(roundControl("⏭", 48, false) { playEpisode(currentIndex + 1) })
+        controls.addView(roundControl("⏭", 64, false) { playEpisode(currentIndex + 1) })
         card.addView(controls)
         main.addView(card, LinearLayout.LayoutParams(0, -1, 1.55f))
         root.addView(main, LinearLayout.LayoutParams(-1, 0, 1f))
+        val infoRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val prayerPanel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(16.dp(), 8.dp(), 16.dp(), 8.dp()) }
+        prayerPanel.addView(label("مواقيت الصلاة حسب موقع الجهاز", 16f, accentColor, true))
+        prayerView = label("بانتظار تحديد موقع الجهاز…", 14f, Color.WHITE)
+        prayerPanel.addView(prayerView)
+        val faithPanel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(16.dp(), 8.dp(), 16.dp(), 8.dp()); gravity = Gravity.CENTER_VERTICAL }
+        faithView = label("", 16f, Color.WHITE, true).apply { maxLines = 3 }
+        faithPanel.addView(faithView)
+        faithPanel.addView(focusButton("ذكر آخر", 14f) { showNextFaithItem() }, LinearLayout.LayoutParams(-2, 48.dp()))
+        infoRow.addView(prayerPanel, LinearLayout.LayoutParams(0, -1, 1.1f))
+        infoRow.addView(faithPanel, LinearLayout.LayoutParams(0, -1, 1f))
+        root.addView(infoRow, LinearLayout.LayoutParams(-1, 118.dp()))
 
         val listHeader = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(2.dp(), 8.dp(), 2.dp(), 6.dp()) }
         listHeader.addView(label("حلقات المكتبة", 14f, Color.WHITE, true), LinearLayout.LayoutParams(0, -2, 1f))
@@ -536,15 +569,88 @@ class MainActivity : Activity() {
 
     private fun label(text: String, size: Float, color: Int, bold: Boolean = false) =
         TextView(this).apply { this.text = text; textSize = size; setTextColor(color); if (bold) setTypeface(typeface, Typeface.BOLD); gravity = Gravity.CENTER_VERTICAL; includeFontPadding = false }
+
+    private fun focusButton(text: String, size: Float, action: () -> Unit): TextView =
+        TextView(this).apply {
+            this.text = text; textSize = size; gravity = Gravity.CENTER
+            setTextColor(Color.WHITE); setPadding(18.dp(), 8.dp(), 18.dp(), 8.dp())
+            background = rounded(Color.rgb(38, 83, 65), 14, Color.TRANSPARENT)
+            isFocusable = true; isFocusableInTouchMode = true; minHeight = 54.dp()
+            onFocusChangeListener = View.OnFocusChangeListener { v, focused -> v.alpha = if (focused) 1f else 0.82f; v.scaleX = if (focused) 1.06f else 1f; v.scaleY = if (focused) 1.06f else 1f }
+            setOnClickListener { action() }
+        }
+
+    private fun showNextFaithItem() {
+        faithIndex = (faithIndex + 1) % faithItems.size
+        val item = faithItems[faithIndex]
+        faithView.text = "${item.first}: ${item.second}\n${item.third}"
+    }
+
+    private fun updatePrayerFromDeviceLocation() {
+        val fine = checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        val coarse = checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        if (!fine && !coarse) {
+            prayerView.text = "اسمح للتطبيق باستخدام موقع الجهاز لحساب المواقيت."
+            requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION), 71)
+            return
+        }
+        try {
+            val lm = getSystemService(LOCATION_SERVICE) as LocationManager
+            val loc = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
+                .mapNotNull { provider -> try { if (lm.isProviderEnabled(provider)) lm.getLastKnownLocation(provider) else null } catch (_: SecurityException) { null } }
+                .maxByOrNull { it.time }
+            if (loc == null) prayerView.text = "تعذر قراءة الموقع. فعّل الموقع على الجهاز ثم أعد فتح التطبيق."
+            else prayerView.text = "الفجر ${prayerTime(loc, 18.0, true)}   الظهر ${prayerTime(loc, 0.0, false)}   العصر ${asrTime(loc)}   المغرب ${prayerTime(loc, 0.833, false)}   العشاء ${prayerTime(loc, 17.0, false)}"
+        } catch (_: Exception) { prayerView.text = "تعذر تحديد الموقع حالياً." }
+    }
+
+    private fun prayerTime(loc: Location, angle: Double, morning: Boolean): String {
+        val cal = Calendar.getInstance()
+        val day = cal.get(Calendar.DAY_OF_YEAR)
+        val n = 2.0 * Math.PI / 365.0 * (day - 1)
+        val decl = 0.006918 - 0.399912*cos(n) + 0.070257*sin(n) - 0.006758*cos(2*n) + 0.000907*sin(2*n) - 0.002697*cos(3*n) + 0.00148*sin(3*n)
+        val b = 2.0 * Math.PI * (day - 81) / 364.0
+        val eq = 9.87*sin(2*b) - 7.53*cos(b) - 1.5*sin(b)
+        val noon = 12.0 + cal.timeZone.getOffset(System.currentTimeMillis()) / 3600000.0 - loc.longitude/15.0 - eq/60.0
+        if (angle == 0.0) return clockTime(noon)
+        val lat = Math.toRadians(loc.latitude)
+        val a = Math.toRadians(angle)
+        val cosH = ((sin(a) - sin(lat)*sin(decl)) / (cos(lat)*cos(decl))).coerceIn(-1.0,1.0)
+        val h = Math.toDegrees(acos(cosH))/15.0
+        return clockTime(noon + if (morning) -h else h)
+    }
+
+    private fun asrTime(loc: Location): String {
+        val cal = Calendar.getInstance()
+        val day = cal.get(Calendar.DAY_OF_YEAR)
+        val n = 2.0 * Math.PI / 365.0 * (day - 1)
+        val d = 0.006918 - 0.399912*cos(n) + 0.070257*sin(n) - 0.006758*cos(2*n) + 0.000907*sin(2*n) - 0.002697*cos(3*n) + 0.00148*sin(3*n)
+        val lat = Math.toRadians(loc.latitude)
+        val angle = atan(1.0/(1.0+tan(abs(lat-d))))
+        val noon = 12.0 + cal.timeZone.getOffset(System.currentTimeMillis())/3600000.0 - loc.longitude/15.0
+        val h = Math.toDegrees(acos(((sin(angle)-sin(lat)*sin(d))/(cos(lat)*cos(d))).coerceIn(-1.0,1.0)))/15.0
+        return clockTime(noon+h)
+    }
+
+    private fun clockTime(value: Double): String {
+        val minutes = ((value*60.0).roundToInt() % 1440 + 1440) % 1440
+        return String.format(Locale.US, "%02d:%02d", minutes/60, minutes%60)
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 71) updatePrayerFromDeviceLocation()
+    }
+
     private fun roundControl(symbol: String, size: Int, primary: Boolean, action: () -> Unit): TextView =
         TextView(this).apply {
             text = symbol; textSize = if (primary) 27f else 20f; gravity = Gravity.CENTER
             setTextColor(if (primary) Color.rgb(14, 39, 30) else Color.WHITE)
             background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(if (primary) accentColor else Color.rgb(38, 83, 65)); if (primary) setStroke(2.dp(), Color.rgb(244, 220, 163)) }
             elevation = if (primary) 7.dp().toFloat() else 2.dp().toFloat()
-            setOnClickListener { action() }; layoutParams = LinearLayout.LayoutParams(size.dp(), size.dp())
+            setOnClickListener { action() }; isFocusable = true; isFocusableInTouchMode = true; minWidth = size.dp(); minHeight = size.dp(); layoutParams = LinearLayout.LayoutParams(size.dp(), size.dp()); onFocusChangeListener = View.OnFocusChangeListener { v, focused -> v.alpha = if (focused) 1f else 0.82f; v.scaleX = if (focused) 1.08f else 1f; v.scaleY = if (focused) 1.08f else 1f }
         }
-    private fun rounded(color: Int, radius: Int, stroke: Int) = GradientDrawable().apply { setColor(color); cornerRadius = radius.dp().toFloat(); setStroke(1.dp(), stroke) }
+    private fun rounded(color: Int, radius: Int, stroke: Int) = GradientDrawable().apply { setColor(color); cornerRadius = radius.dp().toFloat(); if (stroke != Color.TRANSPARENT) setStroke(1.dp(), stroke) }
     private fun space(width: Int) = View(this).apply { layoutParams = LinearLayout.LayoutParams(width.dp(), 1) }
     private fun Int.dp() = (this * resources.displayMetrics.density).toInt()
     private fun time(ms: Long): String { val s = (ms / 1000).coerceAtLeast(0); return String.format(Locale.US, "%02d:%02d", s / 60, s % 60) }
