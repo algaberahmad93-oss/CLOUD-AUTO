@@ -65,61 +65,63 @@ class MainActivity : Activity() {
     private var resumePromptShown = false
 
     private lateinit var duaTextView: TextView
+    private lateinit var faithTypeView: TextView
     private var duaOrderIndex = 0
-    private val duaTexts = listOf(
-        "العفو والمغفرة",
-        "الهداية والثبات على الحق",
-        "صلاح القلب وطهارته",
-        "راحة البال وسكينة النفس",
-        "حسن الخاتمة",
-        "الجنة والنجاة من النار",
-        "الرضا والقناعة",
-        "العلم النافع والعمل الصالح",
-        "الرزق الحلال المبارك",
-        "الصحة والعافية",
-        "بر الوالدين",
-        "صلاح الذرية والأهل",
-        "قضاء الحاجات وتيسير الأمور",
-        "تفريج الهم والكرب",
-        "قوة الإيمان وحسن التوكل",
-        "الصبر والشكر",
-        "التوبة النصوح",
-        "حفظ اللسان والجوارح",
-        "النجاة من الفتن",
-        "محبة الله ورسوله",
-        "الستر في الدنيا والآخرة",
-        "الرحمة واللطف والبركة"
-    ).flatMap { topic -> listOf(
-        "اللهم ارزقني $topic",
-        "يا رب هب لي $topic",
-        "اللهم اجعل لي نصيباً من $topic",
-        "يا الله أكرمني بـ $topic",
-        "ربي وفقني إلى $topic",
-        "اللهم لا تحرمني من $topic",
-        "يا حي يا قيوم ارزقني $topic",
-        "ربنا آتنا $topic",
-        "اللهم إني أسألك $topic",
-        "يا أرحم الراحمين امنحني $topic"
-    ) }
+    private data class FaithItem(val isHadith: Boolean, val text: String, val source: String)
+    private val faithItems = mutableListOf<FaithItem>()
+    private val faithOrder = mutableListOf<Int>()
+    private var faithOrderIndex = 0
+    private var currentFaithItem: FaithItem? = null
 
-    // ترتيب عشوائي بلا تكرار حتى تظهر جميع الأدعية، ثم يُخلط من جديد.
-    private val duaOrder = mutableListOf<Int>().apply {
-        addAll(duaTexts.indices)
-        shuffle()
+    private fun loadFaithContents() {
+        faithItems.clear()
+        try {
+            val raw = assets.open("faith_contents.json").bufferedReader(Charsets.UTF_8).use { it.readText() }
+            val array = org.json.JSONArray(raw)
+            for (i in 0 until array.length()) {
+                val item = array.optJSONObject(i) ?: continue
+                val text = item.optString("text", "").trim()
+                if (text.isNotEmpty()) {
+                    faithItems.add(FaithItem(
+                        item.optBoolean("isHadith", false),
+                        text,
+                        item.optString("source", "المصدر غير محدد")
+                    ))
+                }
+            }
+        } catch (_: Exception) {
+            faithItems.clear()
+        }
+        faithOrder.clear()
+        faithOrder.addAll(faithItems.indices)
+        faithOrder.shuffle()
+        faithOrderIndex = 0
+        currentFaithItem = nextFaithItem()
     }
 
-    private fun nextDua(): String {
-        if (duaOrderIndex >= duaOrder.size) {
-            duaOrder.shuffle()
-            duaOrderIndex = 0
+    private fun nextFaithItem(): FaithItem? {
+        if (faithItems.isEmpty()) return null
+        if (faithOrderIndex >= faithOrder.size) {
+            faithOrder.shuffle()
+            faithOrderIndex = 0
         }
-        return duaTexts[duaOrder[duaOrderIndex++]]
+        return faithItems[faithOrder[faithOrderIndex++]]
+    }
+
+    private fun showNextFaithItem() {
+        val item = nextFaithItem() ?: return
+        currentFaithItem = item
+        if (::duaTextView.isInitialized) duaTextView.text = item.text
+        if (::faithTypeView.isInitialized) {
+            val kind = if (item.isHadith) "حديث" else "دعاء وذكر"
+            faithTypeView.text = "$kind • ${item.source}"
+        }
     }
 
     private val duaRotationTask = object : Runnable {
         override fun run() {
-            if (::duaTextView.isInitialized && duaTextView.visibility == View.VISIBLE && duaTexts.isNotEmpty()) {
-                duaTextView.text = nextDua()
+            if (::duaTextView.isInitialized && duaTextView.visibility == View.VISIBLE && faithItems.isNotEmpty()) {
+                showNextFaithItem()
             }
             handler.postDelayed(this, 20_000L)
         }
@@ -170,6 +172,7 @@ class MainActivity : Activity() {
         val prefs = getSharedPreferences("qisas", MODE_PRIVATE)
         downloadId = prefs.getLong("download_id", -1L)
         registerReceiver(completeReceiver, IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE))
+        loadFaithContents()
         buildInterface()
         refreshEpisodes()
         connectPlayback()
@@ -236,6 +239,8 @@ class MainActivity : Activity() {
         val infoColumn = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL; setPadding(2.dp(), 4.dp(), 2.dp(), 4.dp()) }
         locationInfo = label("هولولا\nالطقس: جارٍ التحديث...\nمواقيت الصلاة\nالفجر   --:--\nالظهر   --:--\nالعصر   --:--\nالمغرب   --:--\nالعشاء   --:--", 13f, Color.WHITE)
         locationInfo.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+        locationInfo.background = null
+        locationInfo.elevation = 0f
         locationInfo.setLineSpacing(2.dp().toFloat(), 1f)
         infoColumn.addView(locationInfo, LinearLayout.LayoutParams(-1, -2))
         countdownInfo = label("الصلاة القادمة: جارٍ الحساب...\nالمتبقي: --:--:--", 14f, GOLD, true).apply {
@@ -324,15 +329,15 @@ class MainActivity : Activity() {
         }
         val duaPrefs = getSharedPreferences("qisas", MODE_PRIVATE)
         val duaSwitch = Switch(this).apply {
-            text = "الأدعية"
+            text = "دعاء/حديث"
             textSize = 11f
             setTextColor(GOLD)
             isChecked = duaPrefs.getBoolean("dua_display_enabled", true)
         }
-        duaTextView = label(nextDua(), 14f, Color.WHITE, true).apply {
+        duaTextView = label(currentFaithItem?.text ?: "الأدعية والأحاديث", 14f, Color.WHITE, true).apply {
             gravity = Gravity.CENTER
             textAlignment = View.TEXT_ALIGNMENT_CENTER
-            textSize = 27f
+            textSize = 23f
             setTypeface(typeface, Typeface.BOLD)
             maxLines = 2
             ellipsize = android.text.TextUtils.TruncateAt.END
@@ -340,15 +345,29 @@ class MainActivity : Activity() {
             setPadding(12.dp(), 0, 12.dp(), 0)
             setShadowLayer(1.5f, 0f, 1f, Color.rgb(0, 0, 0))
         }
+        faithTypeView = label(
+            currentFaithItem?.let { (if (it.isHadith) "حديث" else "دعاء وذكر") + " • " + it.source } ?: "المحتوى الديني",
+            10f, GOLD, true
+        ).apply {
+            gravity = Gravity.CENTER
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+        }
+        val faithColumn = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+        }
+        faithColumn.addView(faithTypeView, LinearLayout.LayoutParams(-1, -2))
+        faithColumn.addView(duaTextView, LinearLayout.LayoutParams(-1, 0, 1f))
         duaSwitch.setOnCheckedChangeListener { _, enabled ->
             duaPrefs.edit().putBoolean("dua_display_enabled", enabled).apply()
             duaTextView.visibility = if (enabled) View.VISIBLE else View.GONE
-            if (enabled) {
-                duaTextView.text = nextDua()
-            }
+            faithTypeView.visibility = if (enabled) View.VISIBLE else View.GONE
+            if (enabled) showNextFaithItem()
         }
+        faithTypeView.visibility = if (duaSwitch.isChecked) View.VISIBLE else View.GONE
         duaFooter.addView(duaSwitch, LinearLayout.LayoutParams(-2, -1))
-        duaFooter.addView(duaTextView, LinearLayout.LayoutParams(0, -1, 1f))
+        duaFooter.addView(faithColumn, LinearLayout.LayoutParams(0, -1, 1f))
         root.addView(duaFooter, LinearLayout.LayoutParams(-1, 68.dp()).apply { topMargin = 4.dp() })
         setContentView(root)
         root.post { downloadButton.requestFocus() }
