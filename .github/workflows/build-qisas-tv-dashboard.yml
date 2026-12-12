@@ -1,0 +1,33 @@
+name: Build Qisas TV dashboard APK
+
+on:
+  push:
+    branches:
+      - feature/qisas-optional-library-batches
+    paths:
+      - 'qisas-player/**'
+      - '.github/workflows/build-qisas-tv-dashboard.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+      - name: Build ARMv7 APK
+        run: gradle -p qisas-player assembleDebug
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Qisas-TV-Dashboard-APK
+          path: qisas-player/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
