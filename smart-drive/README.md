@@ -18,3 +18,6 @@ APK: `smart-drive/app/build/outputs/apk/debug/app-debug.apk`
 - Dedicated screens for driving, weather, prayer, audio, apps, and settings.
 
 Weather, prayer calculations, media browsing, app shortcuts, and persistent visual customization are planned integration stages; they are not represented as connected in this first milestone.
+
+
+Build automation registered; each update to this project branch produces a downloadable APK artifact.
