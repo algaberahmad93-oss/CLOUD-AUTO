@@ -259,22 +259,82 @@ class MainActivity : Activity() {
         main.addView(art, LinearLayout.LayoutParams(0, -1, 0.55f))
 
         val card = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
-            setPadding(12.dp(), 8.dp(), 12.dp(), 6.dp())
-            background = GradientDrawable().apply { setColor(Color.TRANSPARENT) }
-            elevation = 0f
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(12.dp(), 10.dp(), 12.dp(), 8.dp())
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.rgb(20, 52, 43), Color.rgb(9, 31, 27), Color.rgb(17, 44, 36))).apply {
+                cornerRadius = 22.dp().toFloat()
+                setStroke(1.dp(), Color.rgb(112, 137, 101))
+            }
+            elevation = 8.dp().toFloat()
         }
-        numberView = label("المكتبة الصوتية", 12f, GOLD, true).apply { gravity = Gravity.CENTER }
-        titleView = label("أهلاً بك في قصص الأنبياء", 22f, Color.WHITE, true).apply { gravity = Gravity.CENTER; setPadding(0, 5.dp(), 0, 3.dp()) }
+        val playerHeader = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        playerHeader.addView(label("♫  مشغّل القصص", 13f, GOLD, true),
+            LinearLayout.LayoutParams(0, -2, 1f))
+        playerHeader.addView(label("نبيل العوضي", 10f, MUTED))
+        card.addView(playerHeader, LinearLayout.LayoutParams(-1, -2))
+
+        val albumStage = FrameLayout(this).apply {
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.rgb(39, 91, 67), Color.rgb(12, 42, 34), Color.rgb(31, 69, 53))).apply {
+                cornerRadius = 18.dp().toFloat()
+                setStroke(1.dp(), Color.rgb(150, 125, 75))
+            }
+        }
+        val disc = TextView(this).apply {
+            text = "۞"
+            textSize = 48f
+            gravity = Gravity.CENTER
+            setTextColor(GOLD)
+            typeface = Typeface.create("serif", Typeface.NORMAL)
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(Color.rgb(10, 34, 28))
+                setStroke(3.dp(), Color.rgb(174, 139, 75))
+            }
+            elevation = 5.dp().toFloat()
+        }
+        albumStage.addView(disc, FrameLayout.LayoutParams(76.dp(), 76.dp(), Gravity.CENTER))
+        val equalizer = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(5.dp(), 3.dp(), 5.dp(), 3.dp())
+            background = rounded(Color.rgb(8, 29, 24), 12, Color.rgb(66, 104, 79))
+        }
+        listOf(9, 17, 12, 22, 14, 19, 8).forEach { h ->
+            equalizer.addView(View(this).apply {
+                background = rounded(GOLD, 4, GOLD)
+            }, LinearLayout.LayoutParams(3.dp(), h.dp()).apply {
+                marginStart = 2.dp(); marginEnd = 2.dp()
+            })
+        }
+        albumStage.addView(equalizer, FrameLayout.LayoutParams(-2, 28.dp(), Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply {
+            bottomMargin = 7.dp()
+        })
+        card.addView(albumStage, LinearLayout.LayoutParams(-1, 112.dp()).apply {
+            topMargin = 8.dp(); bottomMargin = 7.dp()
+        })
+
+        numberView = label("المكتبة الصوتية", 10f, GOLD, true).apply { gravity = Gravity.CENTER }
+        titleView = label("أهلاً بك في قصص الأنبياء", 19f, Color.WHITE, true).apply {
+            gravity = Gravity.CENTER
+            setPadding(0, 3.dp(), 0, 2.dp())
+            maxLines = 2
+        }
         card.addView(numberView, LinearLayout.LayoutParams(-1, -2))
         card.addView(titleView, LinearLayout.LayoutParams(-1, -2))
-        playerStateView = label("● جاهز للاستماع", 11f, GOLD, true).apply {
+        playerStateView = label("● جاهز للاستماع", 10f, GOLD, true).apply {
             gravity = Gravity.CENTER
-            setPadding(12.dp(), 5.dp(), 12.dp(), 5.dp())
-            background = rounded(Color.rgb(20, 54, 43), 18, Color.rgb(67, 105, 82))
+            setPadding(10.dp(), 4.dp(), 10.dp(), 4.dp())
+            background = rounded(Color.rgb(8, 34, 27), 16, Color.rgb(82, 125, 89))
         }
-        card.addView(playerStateView, LinearLayout.LayoutParams(-2, -2).apply { topMargin = 5.dp(); bottomMargin = 3.dp() })
-        card.addView(label("اختر قصة من القائمة للاستماع", 11f, MUTED).apply { gravity = Gravity.CENTER })
+        card.addView(playerStateView, LinearLayout.LayoutParams(-2, -2).apply {
+            topMargin = 4.dp(); bottomMargin = 2.dp()
+        })
         seekBar = SeekBar(this).apply {
             progressTintList = android.content.res.ColorStateList.valueOf(GOLD)
             thumbTintList = android.content.res.ColorStateList.valueOf(Color.rgb(246, 220, 160))
@@ -285,19 +345,27 @@ class MainActivity : Activity() {
                 override fun onStopTrackingTouch(bar: SeekBar) { controller?.seekTo(bar.progress.toLong()); seeking = false }
             })
         }
-        card.addView(seekBar, LinearLayout.LayoutParams(-1, 32.dp()))
-        val times = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_LTR }
+        card.addView(seekBar, LinearLayout.LayoutParams(-1, 30.dp()).apply { topMargin = 2.dp() })
+        val times = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutDirection = View.LAYOUT_DIRECTION_LTR
+        }
         elapsed = label("00:00", 10f, MUTED)
         duration = label("00:00", 10f, MUTED).apply { gravity = Gravity.END }
         times.addView(elapsed, LinearLayout.LayoutParams(0, -2, 1f))
         times.addView(duration, LinearLayout.LayoutParams(0, -2, 1f))
         card.addView(times)
-        val controls = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; layoutDirection = View.LAYOUT_DIRECTION_LTR; setPadding(0, 7.dp(), 0, 2.dp()) }
-        controls.addView(roundControl("⏮", 44, false) { playEpisode(currentIndex - 1, false) })
+        val controls = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            layoutDirection = View.LAYOUT_DIRECTION_LTR
+            setPadding(0, 8.dp(), 0, 2.dp())
+        }
+        controls.addView(roundControl("⏮", 40, false) { playEpisode(currentIndex - 1, false) })
         controls.addView(space(4))
-        controls.addView(roundControl("−10", 29, false) { seekBy(-10_000L) })
+        controls.addView(roundControl("−10", 28, false) { seekBy(-10_000L) })
         controls.addView(space(5))
-        playButton = roundControl("▶", 62, true) {
+        playButton = roundControl("▶", 58, true) {
             val p = controller
             if (p == null) statusView.text = "يتم تجهيز مشغل الصوت..."
             else if (p.isPlaying) p.pause()
@@ -306,11 +374,11 @@ class MainActivity : Activity() {
         }
         controls.addView(playButton)
         controls.addView(space(5))
-        controls.addView(roundControl("+10", 29, false) { seekBy(10_000L) })
-        controls.addView(space(7))
-        controls.addView(roundControl("⏭", 44, false) { playEpisode(currentIndex + 1, false) })
+        controls.addView(roundControl("+10", 28, false) { seekBy(10_000L) })
+        controls.addView(space(4))
+        controls.addView(roundControl("⏭", 40, false) { playEpisode(currentIndex + 1, false) })
         card.addView(controls)
-        main.addView(card, LinearLayout.LayoutParams(0, -1, 1.55f))
+                main.addView(card, LinearLayout.LayoutParams(0, -1, 1.55f))
         root.addView(main, LinearLayout.LayoutParams(-1, 0, 1f))
 
         val listHeader = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(2.dp(), 8.dp(), 2.dp(), 6.dp()) }
