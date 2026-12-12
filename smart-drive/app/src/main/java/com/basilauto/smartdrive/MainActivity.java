@@ -46,6 +46,7 @@ public class MainActivity extends Activity implements LocationListener {
     private SharedPreferences prefs;
     private MediaPlayer mediaPlayer;
     private TextView audioStatus;
+    private View speedGaugeView;
     private static final int PICK_AUDIO = 82;
 
     @Override public void onCreate(Bundle state) {
@@ -191,6 +192,7 @@ public class MainActivity extends Activity implements LocationListener {
         speedValue = text("—", 1, Color.WHITE, true);
         speedHint = text("بانتظار إشارة GPS", 11, MUTED, false);
         SpeedGauge gauge = new SpeedGauge(this);
+        speedGaugeView = gauge;
         speed.addView(gauge, new LinearLayout.LayoutParams(-1, 0, 1));
         speed.addView(speedHint, new LinearLayout.LayoutParams(-1, dp(24)));
         LinearLayout weather = card("الطقس", "☀", "المعلومات المباشرة");
@@ -347,7 +349,7 @@ public class MainActivity extends Activity implements LocationListener {
     @Override public void onLocationChanged(Location location) {
         if (speedValue != null) speedValue.setText(String.format(Locale.getDefault(), "%.0f", location.getSpeed() * 3.6f));
         if (speedHint != null) speedHint.setText("سرعة GPS فعلية");
-        if (content != null && "home".equals(currentPage)) content.invalidate();
+        if (speedGaugeView != null) speedGaugeView.invalidate();
     }
     @Override public void onStatusChanged(String provider, int status, Bundle extras) { }
     @Override public void onProviderEnabled(String provider) { }
