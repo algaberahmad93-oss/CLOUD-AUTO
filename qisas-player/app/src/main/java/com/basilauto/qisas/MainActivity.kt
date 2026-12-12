@@ -1,5 +1,7 @@
 package com.basilauto.qisas
 
+import android.animation.ObjectAnimator
+import android.animation.ValueAnimator
 import android.app.Activity
 import android.app.AlertDialog
 import android.app.DownloadManager
@@ -64,65 +66,46 @@ class MainActivity : Activity() {
     private var seeking = false
     private var lastPositionSaveAt = 0L
     private var resumePromptShown = false
+    private val equalizerAnimations = mutableListOf<ObjectAnimator>()
+    private var discPulse: ObjectAnimator? = null
+    private var discView: View? = null
 
+    data class FaithContent(val isHadith: Boolean, val text: String, val source: String)
     private lateinit var duaTextView: TextView
-    private var duaOrderIndex = 0
-    private val duaTexts = listOf(
-        "العفو والمغفرة",
-        "الهداية والثبات على الحق",
-        "صلاح القلب وطهارته",
-        "راحة البال وسكينة النفس",
-        "حسن الخاتمة",
-        "الجنة والنجاة من النار",
-        "الرضا والقناعة",
-        "العلم النافع والعمل الصالح",
-        "الرزق الحلال المبارك",
-        "الصحة والعافية",
-        "بر الوالدين",
-        "صلاح الذرية والأهل",
-        "قضاء الحاجات وتيسير الأمور",
-        "تفريج الهم والكرب",
-        "قوة الإيمان وحسن التوكل",
-        "الصبر والشكر",
-        "التوبة النصوح",
-        "حفظ اللسان والجوارح",
-        "النجاة من الفتن",
-        "محبة الله ورسوله",
-        "الستر في الدنيا والآخرة",
-        "الرحمة واللطف والبركة"
-    ).flatMap { topic -> listOf(
-        "اللهم ارزقني $topic",
-        "يا رب هب لي $topic",
-        "اللهم اجعل لي نصيباً من $topic",
-        "يا الله أكرمني بـ $topic",
-        "ربي وفقني إلى $topic",
-        "اللهم لا تحرمني من $topic",
-        "يا حي يا قيوم ارزقني $topic",
-        "ربنا آتنا $topic",
-        "اللهم إني أسألك $topic",
-        "يا أرحم الراحمين امنحني $topic"
-    ) }
+    private lateinit var duaSourceView: TextView
+    private lateinit var contentKindView: TextView
+    private var faithContentIndex = -1
+    private val faithContents = listOf(
+        FaithContent(false, "رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ", "القرآن الكريم • سورة البقرة: 201"),
+        FaithContent(false, "رَبَّنَا لَا تُزِغْ قُلُوبَنَا بَعْدَ إِذْ هَدَيْتَنَا وَهَبْ لَنَا مِنْ لَدُنْكَ رَحْمَةً إِنَّكَ أَنْتَ الْوَهَّابُ", "القرآن الكريم • سورة آل عمران: 8"),
+        FaithContent(false, "رَبَّنَا إِنَّنَا آمَنَّا فَاغْفِرْ لَنَا ذُنُوبَنَا وَقِنَا عَذَابَ النَّارِ", "القرآن الكريم • سورة آل عمران: 16"),
+        FaithContent(false, "رَبَّنَا أَفْرِغْ عَلَيْنَا صَبْرًا وَثَبِّتْ أَقْدَامَنَا وَانْصُرْنَا عَلَى الْقَوْمِ الْكَافِرِينَ", "القرآن الكريم • سورة البقرة: 250"),
+        FaithContent(false, "رَبَّنَا هَبْ لَنَا مِنْ أَزْوَاجِنَا وَذُرِّيَّاتِنَا قُرَّةَ أَعْيُنٍ وَاجْعَلْنَا لِلْمُتَّقِينَ إِمَامًا", "القرآن الكريم • سورة الفرقان: 74"),
+        FaithContent(false, "رَبَّنَا ظَلَمْنَا أَنْفُسَنَا وَإِنْ لَمْ تَغْفِرْ لَنَا وَتَرْحَمْنَا لَنَكُونَنَّ مِنَ الْخَاسِرِينَ", "القرآن الكريم • سورة الأعراف: 23"),
+        FaithContent(false, "اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنَ الْهَمِّ وَالْحَزَنِ، وَالْعَجْزِ وَالْكَسَلِ، وَالْجُبْنِ وَالْبُخْلِ، وَضَلَعِ الدَّيْنِ وَغَلَبَةِ الرِّجَالِ", "حصن المسلم • دعاء الهم والحزن • صحيح البخاري: 6369"),
+        FaithContent(false, "لَا إِلَهَ إِلَّا اللَّهُ الْعَظِيمُ الْحَلِيمُ، لَا إِلَهَ إِلَّا اللَّهُ رَبُّ الْعَرْشِ الْعَظِيمِ", "حصن المسلم • دعاء الكرب • صحيح البخاري: 6345"),
+        FaithContent(true, "إِنَّمَا الْأَعْمَالُ بِالنِّيَّاتِ، وَإِنَّمَا لِكُلِّ امْرِئٍ مَا نَوَى", "صحيح البخاري • كتاب بدء الوحي • حديث 1"),
+        FaithContent(true, "لَا يُؤْمِنُ أَحَدُكُمْ حَتَّى يُحِبَّ لِأَخِيهِ مَا يُحِبُّ لِنَفْسِهِ", "صحيح البخاري • كتاب الإيمان • حديث 13"),
+        FaithContent(true, "مَنْ كَانَ يُؤْمِنُ بِاللَّهِ وَالْيَوْمِ الْآخِرِ فَلْيَقُلْ خَيْرًا أَوْ لِيَصْمُتْ", "صحيح البخاري • كتاب الأدب • حديث 6018"),
+        FaithContent(true, "الْمُسْلِمُ مَنْ سَلِمَ الْمُسْلِمُونَ مِنْ لِسَانِهِ وَيَدِهِ", "صحيح البخاري • كتاب الإيمان • حديث 10")
+    )
 
-    // ترتيب عشوائي بلا تكرار حتى تظهر جميع الأدعية، ثم يُخلط من جديد.
-    private val duaOrder = mutableListOf<Int>().apply {
-        addAll(duaTexts.indices)
-        shuffle()
-    }
-
-    private fun nextDua(): String {
-        if (duaOrderIndex >= duaOrder.size) {
-            duaOrder.shuffle()
-            duaOrderIndex = 0
-        }
-        return duaTexts[duaOrder[duaOrderIndex++]]
+    private fun showNextFaithContent() {
+        if (faithContents.isEmpty()) return
+        faithContentIndex = (faithContentIndex + 1) % faithContents.size
+        val item = faithContents[faithContentIndex]
+        duaTextView.text = item.text
+        duaSourceView.text = item.source
+        contentKindView.text = if (item.isHadith) "📖\nحديث نبوي" else "🤲\nدعاء"
+        contentKindView.contentDescription = if (item.isHadith) "المعروض حديث نبوي" else "المعروض دعاء"
     }
 
     private val duaRotationTask = object : Runnable {
         override fun run() {
-            if (::duaTextView.isInitialized && duaTextView.visibility == View.VISIBLE && duaTexts.isNotEmpty()) {
-                duaTextView.text = nextDua()
+            if (::duaTextView.isInitialized && duaTextView.visibility == View.VISIBLE) {
+                showNextFaithContent()
             }
-            handler.postDelayed(this, 20_000L)
+            handler.postDelayed(this, 25_000L)
         }
     }
 
@@ -298,18 +281,25 @@ class MainActivity : Activity() {
             }
             elevation = 5.dp().toFloat()
         }
-        albumStage.addView(disc, FrameLayout.LayoutParams(76.dp(), 76.dp(), Gravity.CENTER))
+        discView = disc\n        albumStage.addView(disc, FrameLayout.LayoutParams(76.dp(), 76.dp(), Gravity.CENTER))
         val equalizer = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
             setPadding(5.dp(), 3.dp(), 5.dp(), 3.dp())
             background = rounded(Color.rgb(8, 29, 24), 12, Color.rgb(66, 104, 79))
         }
-        listOf(9, 17, 12, 22, 14, 19, 8).forEach { h ->
-            equalizer.addView(View(this).apply {
+        listOf(9, 17, 12, 22, 14, 19, 8).forEachIndexed { index, h ->
+            val bar = View(this).apply {
                 background = rounded(GOLD, 4, GOLD)
-            }, LinearLayout.LayoutParams(3.dp(), h.dp()).apply {
+                pivotY = h.dp().toFloat()
+            }
+            equalizer.addView(bar, LinearLayout.LayoutParams(3.dp(), h.dp()).apply {
                 marginStart = 2.dp(); marginEnd = 2.dp()
+            })
+            equalizerAnimations.add(ObjectAnimator.ofFloat(bar, "scaleY", 0.35f, 1.0f, 0.45f).apply {
+                duration = 420L + index * 75L
+                repeatCount = ValueAnimator.INFINITE
+                repeatMode = ValueAnimator.REVERSE
             })
         }
         albumStage.addView(equalizer, FrameLayout.LayoutParams(-2, 28.dp(), Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply {
@@ -394,37 +384,61 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
-            setPadding(4.dp(), 2.dp(), 4.dp(), 2.dp())
-            background = null
+            setPadding(6.dp(), 3.dp(), 6.dp(), 3.dp())
+            background = rounded(Color.rgb(13, 43, 34), 16, Color.rgb(95, 119, 83))
+            elevation = 4.dp().toFloat()
         }
         val duaPrefs = getSharedPreferences("qisas", MODE_PRIVATE)
         val duaSwitch = Switch(this).apply {
-            text = "الأدعية"
-            textSize = 11f
+            text = "عرض"
+            textSize = 10f
             setTextColor(GOLD)
             isChecked = duaPrefs.getBoolean("dua_display_enabled", true)
         }
-        duaTextView = label(nextDua(), 14f, Color.WHITE, true).apply {
+        contentKindView = label("🤲\\nدعاء", 13f, GOLD, true).apply {
             gravity = Gravity.CENTER
             textAlignment = View.TEXT_ALIGNMENT_CENTER
-            textSize = 27f
-            setTypeface(typeface, Typeface.BOLD)
+            setPadding(4.dp(), 4.dp(), 4.dp(), 4.dp())
+            background = rounded(Color.rgb(35, 75, 57), 12, Color.rgb(180, 145, 83))
+            minWidth = 82.dp()
+        }
+        val faithTextPanel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(10.dp(), 2.dp(), 10.dp(), 2.dp())
+        }
+        duaTextView = label("", 19f, Color.WHITE, true).apply {
+            gravity = Gravity.CENTER
+            textAlignment = View.TEXT_ALIGNMENT_CENTER
             maxLines = 2
             ellipsize = android.text.TextUtils.TruncateAt.END
-            visibility = if (duaSwitch.isChecked) View.VISIBLE else View.GONE
-            setPadding(12.dp(), 0, 12.dp(), 0)
             setShadowLayer(1.5f, 0f, 1f, Color.rgb(0, 0, 0))
         }
+        duaSourceView = label("", 9f, GOLD).apply {
+            gravity = Gravity.CENTER
+            textAlignment = View.TEXT_ALIGNMENT_CENTER
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            setPadding(0, 2.dp(), 0, 0)
+        }
+        faithTextPanel.addView(duaTextView, LinearLayout.LayoutParams(-1, 0, 1f))
+        faithTextPanel.addView(duaSourceView, LinearLayout.LayoutParams(-1, -2))
+        duaFooter.addView(contentKindView, LinearLayout.LayoutParams(86.dp(), -1))
+        duaFooter.addView(faithTextPanel, LinearLayout.LayoutParams(0, -1, 1f))
+        duaFooter.addView(duaSwitch, LinearLayout.LayoutParams(-2, -1))
         duaSwitch.setOnCheckedChangeListener { _, enabled ->
             duaPrefs.edit().putBoolean("dua_display_enabled", enabled).apply()
-            duaTextView.visibility = if (enabled) View.VISIBLE else View.GONE
-            if (enabled) {
-                duaTextView.text = nextDua()
-            }
+            val visibility = if (enabled) View.VISIBLE else View.GONE
+            contentKindView.visibility = visibility
+            duaTextView.visibility = visibility
+            duaSourceView.visibility = visibility
         }
-        duaFooter.addView(duaSwitch, LinearLayout.LayoutParams(-2, -1))
-        duaFooter.addView(duaTextView, LinearLayout.LayoutParams(0, -1, 1f))
-        root.addView(duaFooter, LinearLayout.LayoutParams(-1, 68.dp()).apply { topMargin = 4.dp() })
+        showNextFaithContent()
+        val initialVisibility = if (duaSwitch.isChecked) View.VISIBLE else View.GONE
+        contentKindView.visibility = initialVisibility
+        duaTextView.visibility = initialVisibility
+        duaSourceView.visibility = initialVisibility
+        root.addView(duaFooter, LinearLayout.LayoutParams(-1, 76.dp()).apply { topMargin = 4.dp() })
         setContentView(root)
         root.post { downloadButton.requestFocus() }
     }
@@ -797,6 +811,7 @@ class MainActivity : Activity() {
                             playerStateView.text = if (isPlaying) "● يُشغّل الآن" else "Ⅱ متوقف مؤقتاً"
                             playerStateView.setTextColor(if (isPlaying) GOLD else MUTED)
                         }
+                        setPlayerMotion(isPlaying)
                         if (!isPlaying) savePlaybackPosition()
                     }
                     override fun onPlaybackStateChanged(state: Int) {
@@ -822,6 +837,25 @@ class MainActivity : Activity() {
                 promptLastEpisodeOnLaunch()
             } catch (_: Exception) { statusView.text = "تعذر تشغيل مشغل الصوت" }
         }, Executor { it.run() })
+    }
+
+    private fun setPlayerMotion(playing: Boolean) {
+        if (playing) {
+            equalizerAnimations.forEach { if (!it.isStarted) it.start() }
+            if (discPulse == null) {
+                discPulse = ObjectAnimator.ofFloat(discView, "scaleX", 1.0f, 1.045f, 1.0f).apply {
+                    duration = 1500L
+                    repeatCount = ValueAnimator.INFINITE
+                    repeatMode = ValueAnimator.RESTART
+                }
+            }
+            if (discPulse?.isStarted != true) discPulse?.start()
+        } else {
+            equalizerAnimations.forEach { it.cancel() }
+            discPulse?.cancel()
+            discView?.scaleX = 1f
+            discView?.scaleY = 1f
+        }
     }
 
     private fun promptLastEpisodeOnLaunch() {
@@ -963,7 +997,7 @@ class MainActivity : Activity() {
         handler.removeCallbacks(duaRotationTask)
         handler.removeCallbacks(prayerCountdownTask)
         try { unregisterReceiver(completeReceiver) } catch (_: Exception) {}
-        controller?.release(); controller = null; controllerFuture = null
+        setPlayerMotion(false)\n        equalizerAnimations.forEach { it.cancel() }\n        discPulse?.cancel()\n        controller?.release(); controller = null; controllerFuture = null
         worker.shutdown()
         super.onDestroy()
     }
