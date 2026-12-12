@@ -599,10 +599,22 @@ class MainActivity : Activity() {
             val loc = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
                 .mapNotNull { provider -> try { if (lm.isProviderEnabled(provider)) lm.getLastKnownLocation(provider) else null } catch (_: SecurityException) { null } }
                 .maxByOrNull { it.time }
-            if (loc == null) prayerView.text = "تعذر قراءة الموقع. فعّل الموقع على الجهاز ثم أعد فتح التطبيق."
-            else prayerView.text = "الفجر ${prayerTime(loc, 18.0, true)}   الظهر ${prayerTime(loc, 0.0, false)}   العصر ${asrTime(loc)}   المغرب ${prayerTime(loc, 0.833, false)}   العشاء ${prayerTime(loc, 17.0, false)}"
+            if (loc == null) {
+                prayerView.text = "جارٍ انتظار موقع الجهاز… تأكد من تفعيل الموقع."
+                val provider = if (lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) LocationManager.NETWORK_PROVIDER else LocationManager.GPS_PROVIDER
+                lm.requestSingleUpdate(provider, object : android.location.LocationListener {
+                    override fun onLocationChanged(location: Location) { prayerView.text = prayerTimesText(location) }
+                    @Deprecated("Deprecated in Android")
+                    override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {}
+                    override fun onProviderEnabled(provider: String) {}
+                    override fun onProviderDisabled(provider: String) {}
+                }, Looper.getMainLooper())
+            } else prayerView.text = prayerTimesText(loc)
         } catch (_: Exception) { prayerView.text = "تعذر تحديد الموقع حالياً." }
     }
+
+    private fun prayerTimesText(loc: Location): String =
+        "الفجر ${prayerTime(loc, 18.0, true)}   الظهر ${prayerTime(loc, 0.0, false)}   العصر ${asrTime(loc)}   المغرب ${prayerTime(loc, 0.833, false)}   العشاء ${prayerTime(loc, 17.0, false)}"
 
     private fun prayerTime(loc: Location, angle: Double, morning: Boolean): String {
         val cal = Calendar.getInstance()
@@ -615,8 +627,16 @@ class MainActivity : Activity() {
         if (angle == 0.0) return clockTime(noon)
         val lat = Math.toRadians(loc.latitude)
         val a = Math.toRadians(angle)
-        val cosH = ((sin(a) - sin(lat)*sin(decl)) / (cos(lat)*cos(decl))).coerceIn(-1.0,1.0)
-        val h = Math.toDegrees(acos(cosH))/15.0
+        val rawCosH = (sin(a) - sin(lat)*sin(decl)) / (cos(lat)*cos(decl))
+        if (rawCosH < -1.0 || rawCosH > 1.0) {
+            val sunCos = ((sin(Math.toRadians(0.833)) - sin(lat)*sin(decl)) / (cos(lat)*cos(decl))).coerceIn(-1.0, 1.0)
+            val sunHour = Math.toDegrees(acos(sunCos))/15.0
+            val sunrise = noon - sunHour
+            val sunset = noon + sunHour
+            val nightPart = (24.0 - 2.0*sunHour) * angle/60.0
+            return clockTime(if (morning) sunrise-nightPart else sunset+nightPart)
+        }
+        val h = Math.toDegrees(acos(rawCosH))/15.0
         return clockTime(noon + if (morning) -h else h)
     }
 
