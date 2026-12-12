@@ -48,7 +48,8 @@ class MainActivity : Activity() {
     private var controller: MediaController? = null
     private var episodes = mutableListOf<Episode>()
     private var currentIndex = 0
-    private var downloadId = -1L\n    private val batchDownloadIds = LongArray(3) { -1L }\n    private val batchButtons = mutableListOf<TextView>()
+    private val batchDownloadIds = LongArray(3) { -1L }
+    private val batchButtons = mutableListOf<TextView>()
     private var polling = false
     private var extracting = false
     private lateinit var titleView: TextView
@@ -133,7 +134,7 @@ class MainActivity : Activity() {
         playbackMode = prefs.getInt("playback_mode", 0).coerceIn(0, 2)
         completedCount = prefs.getInt("completed_count", 0)
         listenedSeconds = prefs.getLong("listened_seconds", 0L)
-        downloadId = -1L\n        for (i in 0..2) batchDownloadIds[i] = prefs.getLong("batch_download_$i", -1L)
+        for (i in 0..2) batchDownloadIds[i] = prefs.getLong("batch_download_$i", -1L)
         registerReceiver(completeReceiver, IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE))
         buildInterface()
         refreshEpisodes()
@@ -386,11 +387,7 @@ class MainActivity : Activity() {
         if (episodes.isNotEmpty()) {
             numberView.text = "${episodes.size} تسجيلاً صوتياً"
             titleView.text = "اختر القصة التي تريد سماعها"
-            if (downloadId <= 0) {
-                statusView.text = "المكتبة محفوظة على الجهاز • تعمل دون إنترنت"
-                downloadButton.text = "المكتبة جاهزة"
-                progressBar.progress = 100
-            }
+            statusView.text = "تم تنزيل ${episodes.size} قصة • يمكنك تنزيل الدفعات الأخرى اختيارياً."
         } else {
             numberView.text = "مكتبة صوتية كاملة"
             titleView.text = "قصص الأنبياء"
