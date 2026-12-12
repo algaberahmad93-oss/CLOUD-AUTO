@@ -999,7 +999,8 @@ class MainActivity : Activity() {
         handler.removeCallbacks(prayerCountdownTask)
         try { unregisterReceiver(completeReceiver) } catch (_: Exception) {}
         setPlayerMotion(false)
-        equalizerAnimations.forEach { it.cancel() }\n        discPulse?.cancel()\n        controller?.release(); controller = null; controllerFuture = null
+        equalizerAnimations.forEach { it.cancel() }
+        discPulse?.cancel()\n        controller?.release(); controller = null; controllerFuture = null
         worker.shutdown()
         super.onDestroy()
     }
