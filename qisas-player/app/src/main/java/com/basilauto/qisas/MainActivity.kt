@@ -247,20 +247,14 @@ class MainActivity : Activity() {
             LinearLayout.LayoutParams(-1, 1.dp()).apply { topMargin = 3.dp(); bottomMargin = 8.dp() })
 
         val main = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        val infoColumn = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(2.dp(), 0, 2.dp(), 0) }
+        val infoColumn = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setPadding(2.dp(), 0, 2.dp(), 0) }
         locationInfo = label("هولولا\nالطقس: جارٍ التحديث...\nمواقيت الصلاة\nالفجر   --:--\nالظهر   --:--\nالعصر   --:--\nالمغرب   --:--\nالعشاء   --:--", 12f, Color.WHITE)
         locationInfo.gravity = Gravity.CENTER
-        locationInfo.setPadding(0, 0, 4.dp(), 0)
+        locationInfo.setPadding(0, 0, 0, 0)
         locationInfo.setLineSpacing(2.dp().toFloat(), 1f)
         locationInfo.background = null
-        infoColumn.addView(locationInfo, LinearLayout.LayoutParams(0, -2, 1f))
-        countdownInfo = label("الصلاة القادمة\nجارٍ الحساب...", 12f, GOLD, true).apply {
-            gravity = Gravity.CENTER
-            setPadding(4.dp(), 0, 0, 0)
-            setLineSpacing(2.dp().toFloat(), 1f)
-            background = null
-        }
-        infoColumn.addView(countdownInfo, LinearLayout.LayoutParams(0, -2, 0.85f))
+        infoColumn.addView(locationInfo, LinearLayout.LayoutParams(-1, -2))
+        countdownInfo = label("", 1f, GOLD, true).apply { visibility = View.GONE }
         main.addView(infoColumn, LinearLayout.LayoutParams(0, -2, 0.90f))
         val art = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER }
         art.addView(TextView(this).apply {
@@ -417,33 +411,29 @@ class MainActivity : Activity() {
         nextPrayerName = upcoming?.second ?: ""
         nextPrayerAtMillis = upcoming?.third ?: 0L
 
-        // القسم الأول: مواعيد الصلوات فقط، دون عدّ تنازلي.
+        // المواقيت عمودياً، والعدّ التنازلي داخل سطر الصلاة القادمة.
         val builder = android.text.SpannableStringBuilder()
-        builder.append(weatherSummary).append("\\nمواقيت الصلاة\\n")
+        builder.append(weatherSummary).append("\nمواقيت الصلاة\n")
         prayerTimes.forEachIndexed { index, pair ->
             val start = builder.length
             builder.append(pair.first).append("     ").append(formatPrayerTime(pair.second))
-            val end = builder.length
             if (upcoming?.first == index) {
-                builder.setSpan(android.text.style.BackgroundColorSpan(Color.rgb(255, 224, 120)), start, end, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-                builder.setSpan(android.text.style.ForegroundColorSpan(Color.rgb(28, 35, 20)), start, end, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-                builder.setSpan(android.text.style.StyleSpan(Typeface.BOLD), start, end, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+                val totalSeconds = ((nextPrayerAtMillis - now) / 1000L).coerceAtLeast(0L)
+                val hours = totalSeconds / 3600L
+                val minutes = (totalSeconds % 3600L) / 60L
+                val seconds = totalSeconds % 60L
+                builder.append("   ").append(String.format(Locale.US, "%02d:%02d:%02d", hours, minutes, seconds))
             }
-            builder.append("\\n")
+            val finish = builder.length
+            if (upcoming?.first == index) {
+                builder.setSpan(android.text.style.BackgroundColorSpan(Color.rgb(255, 224, 120)), start, finish, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+                builder.setSpan(android.text.style.ForegroundColorSpan(Color.rgb(28, 35, 20)), start, finish, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+                builder.setSpan(android.text.style.StyleSpan(Typeface.BOLD), start, finish, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+            builder.append("\n")
         }
         locationInfo.text = builder
-
-        // القسم الثاني: العدّ التنازلي منفصل تماماً عن قائمة المواعيد.
-        if (upcoming == null || nextPrayerAtMillis <= now) {
-            countdownInfo.text = "الوقت المتبقي\\nجارٍ تحديث الموعد..."
-        } else {
-            val totalSeconds = (nextPrayerAtMillis - now) / 1000L
-            val hours = totalSeconds / 3600L
-            val minutes = (totalSeconds % 3600L) / 60L
-            val seconds = totalSeconds % 60L
-            countdownInfo.text = "الوقت المتبقي\\n$nextPrayerName " +
-                String.format(Locale.US, "%02d:%02d:%02d", hours, minutes, seconds)
-        }
+        countdownInfo.text = ""
     }
 
     private fun refreshLocationInfo() {
