@@ -166,6 +166,19 @@ class MainActivity : Activity() {
         }
         header.addView(downloadButton)
         root.addView(header, LinearLayout.LayoutParams(-1, -2))
+        downloadButton.text = "المكتبة اختيارية"
+        val batchesRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        for (i in 0..2) {
+            val b = TextView(this).apply {
+                text = "تنزيل الدفعة ${i+1}"; textSize = 12f; gravity = Gravity.CENTER
+                setTextColor(Color.WHITE); setPadding(8.dp(), 9.dp(), 8.dp(), 9.dp())
+                background = rounded(Color.rgb(32, 75, 58), 12, accentColor)
+                setOnClickListener { startBatchDownload(i) }
+            }
+            batchButtons.add(b)
+            batchesRow.addView(b, LinearLayout.LayoutParams(0, 42.dp(), 1f).apply { marginStart = 4.dp(); marginEnd = 4.dp() })
+        }
+        root.addView(batchesRow, LinearLayout.LayoutParams(-1, 46.dp()))
         progressBar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 100; progress = 0
             progressTintList = android.content.res.ColorStateList.valueOf(accentColor)
