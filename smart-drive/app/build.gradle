@@ -7,7 +7,7 @@ import java.util.Base64
 def signingKeyFile = file("$buildDir/keys/smart-drive-signing.jks")
 if (!signingKeyFile.exists()) {
     signingKeyFile.parentFile.mkdirs()
-    signingKeyFile.bytes = Base64.decoder.decode(file("signing/smart-drive-release.jks.base64").text.trim())
+    signingKeyFile.bytes = Base64.decoder.decode(file("../signing/smart-drive-release.jks.base64").text.trim())
 }
 
 android {
