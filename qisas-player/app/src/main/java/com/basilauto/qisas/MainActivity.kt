@@ -331,7 +331,7 @@ class MainActivity : Activity() {
         controls.addView(space(4))
         controls.addView(roundControl("⏭", 40, false) { playEpisode(currentIndex + 1, false) })
         card.addView(controls)
-                main.addView(card, LinearLayout.LayoutParams(0, -1, 1.55f))
+                main.addView(card, LinearLayout.LayoutParams(0, -1, 2.25f))
         root.addView(main, LinearLayout.LayoutParams(-1, 0, 1f))
 
         val listHeader = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(2.dp(), 8.dp(), 2.dp(), 6.dp()) }
