@@ -29,6 +29,7 @@ import java.util.concurrent.Executor
 import java.util.concurrent.Executors
 import java.util.zip.ZipInputStream
 
+// TV dashboard update: large remote focus, live local clock/weather, vertical prayer schedule, rotating faith text.
 class MainActivity : Activity() {
     data class Episode(val title: String, val file: File)
     private val batchUrls = (1..3).map { "https://github.com/algaberahmad93-oss/CLOUD-AUTO/releases/download/qisas-library-v1/batch-$it.zip" }
