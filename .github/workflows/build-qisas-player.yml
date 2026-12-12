@@ -1,16 +1,48 @@
-name: Build Qisas Al Anbiya APK
+name: Build optional Qisas library batches
 on:
   push:
-    branches: [ feature/qisas-al-anbiya-audio ]
+    branches: [ feature/qisas-optional-library-batches ]
     paths:
       - 'qisas-player/**'
       - '.github/workflows/build-qisas-player.yml'
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
-  build:
+  prepare-and-build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Download and split the original audio library
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 --retry-delay 3 'https://www.dropbox.com/scl/fi/40d0hlu9acm78xeg1t1p2/al3awadi-qasas-anbiya.zip?rlkey=9z2efozydvmlig7rpvknv6x8u&dl=1' -o source.zip
+          unzip -tq source.zip
+          python3 - <<'PY'
+          import zipfile, os, re
+          from pathlib import Path
+          src=zipfile.ZipFile('source.zip')
+          items=[i for i in src.infolist() if not i.is_dir() and i.filename.lower().endswith('.mp3')]
+          def key(i):
+              n=Path(i.filename).name
+              m=re.search(r'\d+',n)
+              return (int(m.group()) if m else 10**9, n.lower())
+          items.sort(key=key)
+          print('MP3_COUNT='+str(len(items)))
+          if len(items)<19:
+              raise SystemExit('Expected at least 19 MP3 episodes; found '+str(len(items)))
+          for batch,(start,end) in enumerate(((0,7),(7,13),(13,19)),1):
+              with zipfile.ZipFile(f'batch-{batch}.zip','w',zipfile.ZIP_DEFLATED,compresslevel=6) as out:
+                  for item in items[start:end]:
+                      out.writestr(Path(item.filename).name,src.read(item))
+              print(f'BATCH_{batch}='+','.join(Path(x.filename).name for x in items[start:end]))
+          PY
+      - name: Publish batch archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view qisas-library-v1 >/dev/null 2>&1 || gh release create qisas-library-v1 --title 'Qisas audio library batches' --notes 'Optional offline audio batches for Qisas Al-Anbiya.'
+          gh release upload qisas-library-v1 batch-1.zip batch-2.zip batch-3.zip --clobber
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -25,6 +57,6 @@ jobs:
         run: gradle -p qisas-player assembleDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: Qisas-Al-Anbiya-APK
+          name: Qisas-Optional-Batches-APK
           path: qisas-player/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
