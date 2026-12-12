@@ -6,8 +6,8 @@ android {
   applicationId 'com.basilauto.qisas.tv'
   minSdk 23
   targetSdk 28
-  versionCode 5
-  versionName '1.4-TV'
+  versionCode 6
+  versionName '1.5-TV'
   ndk { abiFilters 'armeabi-v7a' }
  }
  buildTypes {
