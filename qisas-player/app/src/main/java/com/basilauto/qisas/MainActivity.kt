@@ -77,7 +77,7 @@ class MainActivity : Activity() {
         val source = item.source.trim()
         if (source.startsWith("القرآن الكريم")) {
             val verseInfo = source.substringAfter("•", "").trim()
-            return if (verseInfo.isNotEmpty()) "📗 $verseInfo" else "📗 القرآن الكريم"
+            return "📗\\nقرآن"
         }
         return if (item.isHadith) "📖\\nحديث" else "🤲\\nدعاء"
     }
