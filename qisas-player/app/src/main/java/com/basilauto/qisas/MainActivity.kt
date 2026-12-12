@@ -385,7 +385,7 @@ class MainActivity : Activity() {
         nextPrayerName = upcoming?.second ?: ""
         nextPrayerAtMillis = upcoming?.third ?: 0L
         val builder = android.text.SpannableStringBuilder()
-        builder.append(weatherSummary).append("\\nمواقيت الصلاة\\n")
+        builder.append(weatherSummary).append("\nمواقيت الصلاة\n")
         prayerTimes.forEachIndexed { index, pair ->
             val start = builder.length
             builder.append(pair.first).append("     ").append(formatPrayerTime(pair.second))
@@ -402,7 +402,7 @@ class MainActivity : Activity() {
                 builder.setSpan(android.text.style.ForegroundColorSpan(Color.rgb(28, 35, 20)), start, end, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
                 builder.setSpan(android.text.style.StyleSpan(Typeface.BOLD), start, end, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
             }
-            builder.append("\\n")
+            builder.append("\n")
         }
         locationInfo.text = builder
     }
@@ -472,7 +472,7 @@ class MainActivity : Activity() {
                     "العشاء" to prayer.optString("Isha", "--:--")
                 )
                 val summary = buildString {
-                    append("هولولا\\n")
+                    append("هولولا\n")
                     append(weatherIcon + " " + (if (temp.isNaN()) "--" else String.format(Locale.US, "%.0f°", temp)) + "  " + condition)
                 }
                 handler.post {
@@ -482,31 +482,13 @@ class MainActivity : Activity() {
                         updatePrayerCountdown()
                     }
                 }
-            } catch (_: Exception) { null }
-                }.minByOrNull { it.second }
-                val display = buildString {
-                    append("هولولا\n")
-                    append(weatherIcon + " " + (if (temp.isNaN()) "--" else String.format(Locale.US, "%.0f°", temp)) + "  " + condition + "\n\n")
-                    append("مواقيت الصلاة\n")
-                    prayers.forEach { (name, value) ->
-                        append(name + "      " + formatPrayerTime(value) + "\n")
-                    }
-                }.trimEnd()
-                handler.post {
-                    if (!isFinishing) {
-                        nextPrayerName = upcoming?.first ?: ""
-                        nextPrayerAtMillis = upcoming?.second ?: 0L
-                        locationInfo.text = display
-                        updatePrayerCountdown()
-                    }
-                }
             } catch (_: Exception) {
                 handler.post {
                     if (!isFinishing) {
                         locationInfo.text = "هولولا\nتعذّر تحديث الطقس والمواقيت\nتحقق من الإنترنت وGPS"
+                        prayerTimes = emptyList()
                         nextPrayerName = ""
                         nextPrayerAtMillis = 0L
-                        updatePrayerCountdown()
                     }
                 }
             }
