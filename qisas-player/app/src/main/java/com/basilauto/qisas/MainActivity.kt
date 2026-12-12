@@ -194,7 +194,7 @@ class MainActivity : Activity() {
                 text = "تنزيل الدفعة ${i+1}"; textSize = 12f; gravity = Gravity.CENTER
                 setTextColor(Color.WHITE); setPadding(8.dp(), 9.dp(), 8.dp(), 9.dp())
                 background = rounded(Color.rgb(32, 75, 58), 12, accentColor)
-                setOnClickListener { startBatchDownload(i) }; isFocusable = true; isFocusableInTouchMode = true; minHeight = 54.dp()
+                setOnClickListener { startBatchDownload(i) }; isFocusable = true; isFocusableInTouchMode = true; minimumHeight = 54.dp()
             }
             batchButtons.add(b)
             batchesRow.addView(b, LinearLayout.LayoutParams(0, 42.dp(), 1f).apply { marginStart = 4.dp(); marginEnd = 4.dp() })
@@ -424,7 +424,7 @@ class MainActivity : Activity() {
                 orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
                 setPadding(10.dp(), 7.dp(), 10.dp(), 7.dp())
                 background = rounded(if (index == currentIndex) Color.argb(190, 44, 83, 62) else Color.argb(105, 14, 43, 35), 13, if (index == currentIndex) accentColor else Color.argb(120, Color.red(accentColor), Color.green(accentColor), Color.blue(accentColor)))
-                setOnClickListener { playEpisode(index) }; isFocusable = true; isFocusableInTouchMode = true; minHeight = 82.dp(); onFocusChangeListener = View.OnFocusChangeListener { v, focused -> v.alpha = if (focused) 1f else 0.88f; v.scaleX = if (focused) 1.04f else 1f; v.scaleY = if (focused) 1.04f else 1f }
+                setOnClickListener { playEpisode(index) }; isFocusable = true; isFocusableInTouchMode = true; minimumHeight = 82.dp(); onFocusChangeListener = View.OnFocusChangeListener { v, focused -> v.alpha = if (focused) 1f else 0.88f; v.scaleX = if (focused) 1.04f else 1f; v.scaleY = if (focused) 1.04f else 1f }
             }
             tile.addView(label("♫", 18f, accentColor, true).apply { gravity = Gravity.CENTER })
             tile.addView(label(ep.title, 11f, Color.WHITE, true).apply { gravity = Gravity.CENTER; maxLines = 2 })
@@ -575,7 +575,7 @@ class MainActivity : Activity() {
             this.text = text; textSize = size; gravity = Gravity.CENTER
             setTextColor(Color.WHITE); setPadding(18.dp(), 8.dp(), 18.dp(), 8.dp())
             background = rounded(Color.rgb(38, 83, 65), 14, Color.TRANSPARENT)
-            isFocusable = true; isFocusableInTouchMode = true; minHeight = 54.dp()
+            isFocusable = true; isFocusableInTouchMode = true; minimumHeight = 54.dp()
             onFocusChangeListener = View.OnFocusChangeListener { v, focused -> v.alpha = if (focused) 1f else 0.82f; v.scaleX = if (focused) 1.06f else 1f; v.scaleY = if (focused) 1.06f else 1f }
             setOnClickListener { action() }
         }
