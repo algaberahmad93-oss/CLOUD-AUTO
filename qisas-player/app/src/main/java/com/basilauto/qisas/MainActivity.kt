@@ -59,6 +59,8 @@ class MainActivity : Activity() {
     private lateinit var countdownInfo: TextView
     private var nextPrayerAtMillis = 0L
     private var nextPrayerName = ""
+    private var prayerTimes: List<Pair<String, String>> = emptyList()
+    private var weatherSummary = "هولولا\nالطقس: جارٍ التحديث..."
     private lateinit var list: LinearLayout
     private var seeking = false
     private var lastPositionSaveAt = 0L
@@ -113,8 +115,7 @@ class MainActivity : Activity() {
         currentFaithItem = item
         if (::duaTextView.isInitialized) duaTextView.text = item.text
         if (::faithTypeView.isInitialized) {
-            val kind = if (item.isHadith) "حديث" else "دعاء وذكر"
-            faithTypeView.text = "$kind • ${item.source}"
+            faithTypeView.text = if (item.isHadith) "📖 حديث" else "🤲 دعاء وذكر"
         }
     }
 
@@ -161,7 +162,7 @@ class MainActivity : Activity() {
     private val prayerCountdownTask = object : Runnable {
         override fun run() {
             updatePrayerCountdown()
-            handler.postDelayed(this, 30_000)
+            handler.postDelayed(this, 1_000)
         }
     }
 
@@ -243,11 +244,6 @@ class MainActivity : Activity() {
         locationInfo.elevation = 0f
         locationInfo.setLineSpacing(2.dp().toFloat(), 1f)
         infoColumn.addView(locationInfo, LinearLayout.LayoutParams(-1, -2))
-        countdownInfo = label("الصلاة القادمة: جارٍ الحساب...\nالمتبقي: --:--:--", 14f, GOLD, true).apply {
-            gravity = Gravity.CENTER
-            setLineSpacing(5.dp().toFloat(), 1f)
-        }
-        infoColumn.addView(countdownInfo, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 6.dp() })
         main.addView(infoColumn, LinearLayout.LayoutParams(0, -2, 0.90f))
         val art = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER }
         art.addView(TextView(this).apply {
@@ -329,10 +325,19 @@ class MainActivity : Activity() {
         }
         val duaPrefs = getSharedPreferences("qisas", MODE_PRIVATE)
         val duaSwitch = Switch(this).apply {
-            text = "دعاء/حديث"
-            textSize = 11f
+            text = "إظهار"
+            textSize = 10f
             setTextColor(GOLD)
             isChecked = duaPrefs.getBoolean("dua_display_enabled", true)
+        }
+        faithTypeView = label(
+            currentFaithItem?.let { if (it.isHadith) "📖 حديث" else "🤲 دعاء وذكر" } ?: "المحتوى",
+            11f, GOLD, true
+        ).apply {
+            gravity = Gravity.CENTER
+            textAlignment = View.TEXT_ALIGNMENT_CENTER
+            maxLines = 2
+            ellipsize = android.text.TextUtils.TruncateAt.END
         }
         duaTextView = label(currentFaithItem?.text ?: "الأدعية والأحاديث", 14f, Color.WHITE, true).apply {
             gravity = Gravity.CENTER
@@ -343,32 +348,19 @@ class MainActivity : Activity() {
             ellipsize = null
             includeFontPadding = false
             visibility = if (duaSwitch.isChecked) View.VISIBLE else View.GONE
-            setPadding(12.dp(), 0, 12.dp(), 0)
+            setPadding(8.dp(), 0, 8.dp(), 0)
             setShadowLayer(1.5f, 0f, 1f, Color.rgb(0, 0, 0))
         }
-        faithTypeView = label(
-            currentFaithItem?.let { (if (it.isHadith) "حديث" else "دعاء وذكر") + " • " + it.source } ?: "المحتوى الديني",
-            10f, GOLD, true
-        ).apply {
-            gravity = Gravity.CENTER
-            maxLines = 1
-            ellipsize = android.text.TextUtils.TruncateAt.END
-        }
-        val faithColumn = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-        }
-        faithColumn.addView(faithTypeView, LinearLayout.LayoutParams(-1, -2))
-        faithColumn.addView(duaTextView, LinearLayout.LayoutParams(-1, 0, 1f))
+        faithTypeView.visibility = if (duaSwitch.isChecked) View.VISIBLE else View.GONE
         duaSwitch.setOnCheckedChangeListener { _, enabled ->
             duaPrefs.edit().putBoolean("dua_display_enabled", enabled).apply()
             duaTextView.visibility = if (enabled) View.VISIBLE else View.GONE
             faithTypeView.visibility = if (enabled) View.VISIBLE else View.GONE
             if (enabled) showNextFaithItem()
         }
-        faithTypeView.visibility = if (duaSwitch.isChecked) View.VISIBLE else View.GONE
+        duaFooter.addView(faithTypeView, LinearLayout.LayoutParams(78.dp(), -1))
+        duaFooter.addView(duaTextView, LinearLayout.LayoutParams(0, -1, 1f))
         duaFooter.addView(duaSwitch, LinearLayout.LayoutParams(-2, -1))
-        duaFooter.addView(faithColumn, LinearLayout.LayoutParams(0, -1, 1f))
         root.addView(duaFooter, LinearLayout.LayoutParams(-1, 68.dp()).apply { topMargin = 4.dp() })
         setContentView(root)
         root.post { downloadButton.requestFocus() }
@@ -376,18 +368,43 @@ class MainActivity : Activity() {
 
 
     private fun updatePrayerCountdown() {
-        if (!::countdownInfo.isInitialized) return
-        val remaining = nextPrayerAtMillis - System.currentTimeMillis()
-        if (nextPrayerAtMillis <= 0L || remaining <= 0L) {
-            countdownInfo.text = if (nextPrayerName.isBlank()) "الصلاة القادمة: جارٍ الحساب..." else "الصلاة القادمة: $nextPrayerName\nالمتبقي: جارٍ التحديث..."
-            return
+        if (!::locationInfo.isInitialized || prayerTimes.isEmpty()) return
+        val now = System.currentTimeMillis()
+        val upcoming = prayerTimes.mapIndexedNotNull { index, pair ->
+            try {
+                val parts = pair.second.take(5).split(":")
+                val cal = java.util.Calendar.getInstance()
+                cal.set(java.util.Calendar.HOUR_OF_DAY, parts[0].toInt())
+                cal.set(java.util.Calendar.MINUTE, parts[1].toInt())
+                cal.set(java.util.Calendar.SECOND, 0)
+                cal.set(java.util.Calendar.MILLISECOND, 0)
+                if (cal.timeInMillis <= now) cal.add(java.util.Calendar.DAY_OF_YEAR, 1)
+                Triple(index, pair.first, cal.timeInMillis)
+            } catch (_: Exception) { null }
+        }.minByOrNull { it.third }
+        nextPrayerName = upcoming?.second ?: ""
+        nextPrayerAtMillis = upcoming?.third ?: 0L
+        val builder = android.text.SpannableStringBuilder()
+        builder.append(weatherSummary).append("\\nمواقيت الصلاة\\n")
+        prayerTimes.forEachIndexed { index, pair ->
+            val start = builder.length
+            builder.append(pair.first).append("     ").append(formatPrayerTime(pair.second))
+            if (upcoming?.first == index) {
+                val remaining = (upcoming.third - now).coerceAtLeast(0L) / 1000L
+                val hours = remaining / 3600L
+                val minutes = (remaining % 3600L) / 60L
+                val seconds = remaining % 60L
+                builder.append("   ").append(String.format(Locale.US, "%02d:%02d:%02d", hours, minutes, seconds))
+            }
+            val end = builder.length
+            if (upcoming?.first == index) {
+                builder.setSpan(android.text.style.BackgroundColorSpan(Color.rgb(255, 224, 120)), start, end, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+                builder.setSpan(android.text.style.ForegroundColorSpan(Color.rgb(28, 35, 20)), start, end, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+                builder.setSpan(android.text.style.StyleSpan(Typeface.BOLD), start, end, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+            builder.append("\\n")
         }
-        val totalSeconds = remaining / 1000L
-        val hours = totalSeconds / 3600L
-        val minutes = (totalSeconds % 3600L) / 60L
-        val seconds = totalSeconds % 60L
-        countdownInfo.text = "الصلاة القادمة: $nextPrayerName\nالمتبقي للصلاة: " +
-            String.format(Locale.US, "%02d:%02d:%02d", hours, minutes, seconds)
+        locationInfo.text = builder
     }
 
     private fun refreshLocationInfo() {
@@ -454,18 +471,18 @@ class MainActivity : Activity() {
                     "المغرب" to prayer.optString("Maghrib", "--:--"),
                     "العشاء" to prayer.optString("Isha", "--:--")
                 )
-                val now = System.currentTimeMillis()
-                val upcoming = prayers.mapNotNull { (name, value) ->
-                    try {
-                        val parts = value.take(5).split(":")
-                        val cal = java.util.Calendar.getInstance()
-                        cal.set(java.util.Calendar.HOUR_OF_DAY, parts[0].toInt())
-                        cal.set(java.util.Calendar.MINUTE, parts[1].toInt())
-                        cal.set(java.util.Calendar.SECOND, 0)
-                        cal.set(java.util.Calendar.MILLISECOND, 0)
-                        if (cal.timeInMillis <= now) cal.add(java.util.Calendar.DAY_OF_YEAR, 1)
-                        Pair(name, cal.timeInMillis)
-                    } catch (_: Exception) { null }
+                val summary = buildString {
+                    append("هولولا\\n")
+                    append(weatherIcon + " " + (if (temp.isNaN()) "--" else String.format(Locale.US, "%.0f°", temp)) + "  " + condition)
+                }
+                handler.post {
+                    if (!isFinishing) {
+                        prayerTimes = prayers
+                        weatherSummary = summary
+                        updatePrayerCountdown()
+                    }
+                }
+            } catch (_: Exception) { null }
                 }.minByOrNull { it.second }
                 val display = buildString {
                     append("هولولا\n")
