@@ -69,6 +69,7 @@ class MainActivity : Activity() {
 
     private lateinit var duaTextView: TextView
     private lateinit var faithTypeView: TextView
+    private lateinit var duaSourceView: TextView
     private var duaOrderIndex = 0
     private data class FaithItem(val isHadith: Boolean, val text: String, val source: String)
 
@@ -78,7 +79,7 @@ class MainActivity : Activity() {
             val verseInfo = source.substringAfter("•", "").trim()
             return if (verseInfo.isNotEmpty()) "📗 $verseInfo" else "📗 القرآن الكريم"
         }
-        return if (item.isHadith) "📖 حديث" else "🤲 دعاء"
+        return if (item.isHadith) "📖\\nحديث" else "🤲\\nدعاء"
     }
     private val faithItems = mutableListOf<FaithItem>()
     private val faithOrder = mutableListOf<Int>()
@@ -124,9 +125,8 @@ class MainActivity : Activity() {
         val item = nextFaithItem() ?: return
         currentFaithItem = item
         if (::duaTextView.isInitialized) duaTextView.text = item.text
-        if (::faithTypeView.isInitialized) {
-            faithTypeView.text = faithLabel(item)
-        }
+        if (::faithTypeView.isInitialized) faithTypeView.text = faithLabel(item)
+        if (::duaSourceView.isInitialized) duaSourceView.text = item.source
     }
 
     private val duaRotationTask = object : Runnable {
@@ -349,35 +349,45 @@ class MainActivity : Activity() {
         }
         faithTypeView = label(
             currentFaithItem?.let { faithLabel(it) } ?: "المحتوى",
-            11f, GOLD, true
+            12f, GOLD, true
         ).apply {
+            gravity = Gravity.CENTER
+            textAlignment = View.TEXT_ALIGNMENT_CENTER
+            setPadding(3.dp(), 0, 3.dp(), 0)
+            minWidth = 66.dp()
+        }
+        val faithTextPanel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(6.dp(), 0, 6.dp(), 0)
+        }
+        duaTextView = label(currentFaithItem?.text ?: "", 21f, Color.WHITE, true).apply {
             gravity = Gravity.CENTER
             textAlignment = View.TEXT_ALIGNMENT_CENTER
             maxLines = 2
             ellipsize = android.text.TextUtils.TruncateAt.END
-        }
-        duaTextView = label(currentFaithItem?.text ?: "الأدعية والأحاديث", 14f, Color.WHITE, true).apply {
-            gravity = Gravity.CENTER
-            textAlignment = View.TEXT_ALIGNMENT_CENTER
-            textSize = 17f
-            setTypeface(typeface, Typeface.BOLD)
-            maxLines = 5
-            ellipsize = null
-            setAutoSizeTextTypeUniformWithConfiguration(6, 17, 1, TypedValue.COMPLEX_UNIT_SP)
-            includeFontPadding = false
-            visibility = if (duaSwitch.isChecked) View.VISIBLE else View.GONE
-            setPadding(8.dp(), 0, 8.dp(), 0)
             setShadowLayer(1.5f, 0f, 1f, Color.rgb(0, 0, 0))
         }
+        duaSourceView = label(currentFaithItem?.source ?: "", 9f, GOLD).apply {
+            gravity = Gravity.CENTER
+            textAlignment = View.TEXT_ALIGNMENT_CENTER
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+        }
+        faithTextPanel.addView(duaTextView, LinearLayout.LayoutParams(-1, 0, 1f))
+        faithTextPanel.addView(duaSourceView, LinearLayout.LayoutParams(-1, -2))
         faithTypeView.visibility = if (duaSwitch.isChecked) View.VISIBLE else View.GONE
+        duaTextView.visibility = if (duaSwitch.isChecked) View.VISIBLE else View.GONE
+        duaSourceView.visibility = if (duaSwitch.isChecked) View.VISIBLE else View.GONE
         duaSwitch.setOnCheckedChangeListener { _, enabled ->
             duaPrefs.edit().putBoolean("dua_display_enabled", enabled).apply()
-            duaTextView.visibility = if (enabled) View.VISIBLE else View.GONE
-            faithTypeView.visibility = if (enabled) View.VISIBLE else View.GONE
-            if (enabled) showNextFaithItem()
+            val visibility = if (enabled) View.VISIBLE else View.GONE
+            faithTypeView.visibility = visibility
+            duaTextView.visibility = visibility
+            duaSourceView.visibility = visibility
         }
-        duaFooter.addView(faithTypeView, LinearLayout.LayoutParams(78.dp(), -1))
-        duaFooter.addView(duaTextView, LinearLayout.LayoutParams(0, -1, 1f))
+        duaFooter.addView(faithTypeView, LinearLayout.LayoutParams(66.dp(), -1))
+        duaFooter.addView(faithTextPanel, LinearLayout.LayoutParams(0, -1, 1f))
         duaFooter.addView(duaSwitch, LinearLayout.LayoutParams(-2, -1))
         root.addView(duaFooter, LinearLayout.LayoutParams(-1, 68.dp()).apply { topMargin = 4.dp() })
         setContentView(root)
