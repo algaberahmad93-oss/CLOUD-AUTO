@@ -70,7 +70,21 @@ class MainActivity : Activity() {
     private lateinit var progressBar: ProgressBar
     private lateinit var prayerView: TextView
     private lateinit var faithView: TextView
+    private lateinit var clockView: TextView
+    private lateinit var dateView: TextView
+    private lateinit var weatherView: TextView
     private var faithIndex = -1
+    private val faithRotation = object : Runnable {
+        override fun run() { showNextFaithItem(); handler.postDelayed(this, 20_000L) }
+    }
+    private val clockTask = object : Runnable {
+        override fun run() {
+            val now = Calendar.getInstance()
+            clockView.text = String.format(Locale("ar"), "%02d:%02d", now.get(Calendar.HOUR_OF_DAY), now.get(Calendar.MINUTE))
+            dateView.text = java.text.SimpleDateFormat("EEEE، d MMMM yyyy", Locale("ar")).format(now.time)
+            handler.postDelayed(this, 1000L)
+        }
+    }
     private val faithItems = listOf(
         Triple("حديث نبوي", "إنما الأعمال بالنيات، وإنما لكل امرئ ما نوى.", "صحيح البخاري 1 • صحيح مسلم 1907"),
         Triple("حديث نبوي", "لا يؤمن أحدكم حتى يحب لأخيه ما يحب لنفسه.", "صحيح البخاري 13 • صحيح مسلم 45"),
@@ -161,6 +175,8 @@ class MainActivity : Activity() {
         updatePrayerFromDeviceLocation()
         connectPlayback()
         handler.post(progressTask)
+        handler.postDelayed(faithRotation, 20_000L)
+        handler.post(clockTask)
         if (batchDownloadIds.any { it > 0 }) updateDownloadProgress()
     }
 
@@ -273,17 +289,23 @@ class MainActivity : Activity() {
         main.addView(card, LinearLayout.LayoutParams(0, -1, 1.55f))
         root.addView(main, LinearLayout.LayoutParams(-1, 0, 1f))
         val infoRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
-        val prayerPanel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(16.dp(), 8.dp(), 16.dp(), 8.dp()) }
-        prayerPanel.addView(label("مواقيت الصلاة حسب موقع الجهاز", 16f, accentColor, true))
-        prayerView = label("بانتظار تحديد موقع الجهاز…", 14f, Color.WHITE)
+        val prayerPanel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_VERTICAL; setPadding(10.dp(), 5.dp(), 10.dp(), 5.dp()) }
+        prayerPanel.addView(label("مواقيت الصلاة", 15f, accentColor, true))
+        prayerView = label("الفجر  --:--\nالظهر --:--\nالعصر --:--\nالمغرب --:--\nالعشاء --:--", 13f, Color.WHITE, true)
         prayerPanel.addView(prayerView)
-        val faithPanel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(16.dp(), 8.dp(), 16.dp(), 8.dp()); gravity = Gravity.CENTER_VERTICAL }
-        faithView = label("", 16f, Color.WHITE, true).apply { maxLines = 3 }
-        faithPanel.addView(faithView)
-        faithPanel.addView(focusButton("ذكر آخر", 14f) { showNextFaithItem() }, LinearLayout.LayoutParams(-2, 48.dp()))
-        infoRow.addView(prayerPanel, LinearLayout.LayoutParams(0, -1, 1.1f))
-        infoRow.addView(faithPanel, LinearLayout.LayoutParams(0, -1, 1f))
-        root.addView(infoRow, LinearLayout.LayoutParams(-1, 118.dp()))
+        val faithPanel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(10.dp(), 5.dp(), 10.dp(), 5.dp()); gravity = Gravity.CENTER_VERTICAL }
+        faithView = label("", 15f, Color.WHITE, true).apply { maxLines = 3; gravity = Gravity.CENTER }
+        faithPanel.addView(faithView, LinearLayout.LayoutParams(-1, 0, 1f))
+        faithPanel.addView(focusButton("ذكر آخر", 13f) { showNextFaithItem() }, LinearLayout.LayoutParams(-2, 42.dp()))
+        val timePanel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setPadding(6.dp(), 5.dp(), 6.dp(), 5.dp()) }
+        clockView = label("--:--", 26f, accentColor, true).apply { gravity = Gravity.CENTER }
+        dateView = label("", 11f, Color.WHITE).apply { gravity = Gravity.CENTER; maxLines = 2 }
+        weatherView = label("الطقس: جارٍ التحديث…", 12f, Color.WHITE, true).apply { gravity = Gravity.CENTER; maxLines = 2 }
+        timePanel.addView(clockView); timePanel.addView(dateView); timePanel.addView(weatherView)
+        infoRow.addView(prayerPanel, LinearLayout.LayoutParams(0, -1, 0.95f))
+        infoRow.addView(faithPanel, LinearLayout.LayoutParams(0, -1, 1.15f))
+        infoRow.addView(timePanel, LinearLayout.LayoutParams(0, -1, 0.9f))
+        root.addView(infoRow, LinearLayout.LayoutParams(-1, 154.dp()))
 
         val listHeader = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(2.dp(), 8.dp(), 2.dp(), 6.dp()) }
         listHeader.addView(label("حلقات المكتبة", 14f, Color.WHITE, true), LinearLayout.LayoutParams(0, -2, 1f))
@@ -614,7 +636,7 @@ class MainActivity : Activity() {
     }
 
     private fun prayerTimesText(loc: Location): String =
-        "الفجر ${prayerTime(loc, 18.0, true)}   الظهر ${prayerTime(loc, 0.0, false)}   العصر ${asrTime(loc)}   المغرب ${prayerTime(loc, 0.833, false)}   العشاء ${prayerTime(loc, 17.0, false)}"
+        "الفجر  ${prayerTime(loc, 18.0, true)}\\nالظهر  ${prayerTime(loc, 0.0, false)}\\nالعصر  ${asrTime(loc)}\\nالمغرب ${prayerTime(loc, 0.833, false)}\\nالعشاء ${prayerTime(loc, 17.0, false)}"
 
     private fun prayerTime(loc: Location, angle: Double, morning: Boolean): String {
         val cal = Calendar.getInstance()
@@ -684,6 +706,8 @@ class MainActivity : Activity() {
     override fun onDestroy() {
         savePlaybackState()
         handler.removeCallbacks(progressTask)
+        handler.removeCallbacks(faithRotation)
+        handler.removeCallbacks(clockTask)
         try { unregisterReceiver(completeReceiver) } catch (_: Exception) {}
         controller?.release(); controller = null; controllerFuture = null
         worker.shutdown()
