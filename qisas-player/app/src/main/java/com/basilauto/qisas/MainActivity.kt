@@ -58,7 +58,6 @@ class MainActivity : Activity() {
     private lateinit var progressBar: ProgressBar
     private lateinit var locationInfo: TextView
     private lateinit var countdownInfo: TextView
-    private lateinit var prayerRowsContainer: LinearLayout
     private var nextPrayerAtMillis = 0L
     private var nextPrayerName = ""
     private var prayerTimes: List<Pair<String, String>> = emptyList()
@@ -106,19 +105,30 @@ class MainActivity : Activity() {
         } catch (_: Exception) {
             faithItems.clear()
         }
-        faithOrder.clear()
-        faithOrder.addAll(faithItems.indices)
-        faithOrder.shuffle()
         faithOrderIndex = 0
+        rebuildFaithOrder()
         currentFaithItem = nextFaithItem()
+    }
+
+    // ترتيب عشوائي مختلط: لا تتكرر الفئة نفسها مرتين متتاليتين ما دامت هناك فئات أخرى.
+    private fun rebuildFaithOrder() {
+        val remaining = faithItems.indices.toMutableList()
+        faithOrder.clear()
+        var previousCategory = currentFaithItem?.let { faithLabel(it) }
+        while (remaining.isNotEmpty()) {
+            val alternatives = remaining.filter { faithLabel(faithItems[it]) != previousCategory }
+            val pool = if (alternatives.isNotEmpty()) alternatives else remaining
+            val chosen = pool.random()
+            faithOrder.add(chosen)
+            previousCategory = faithLabel(faithItems[chosen])
+            remaining.remove(chosen)
+        }
+        faithOrderIndex = 0
     }
 
     private fun nextFaithItem(): FaithItem? {
         if (faithItems.isEmpty()) return null
-        if (faithOrderIndex >= faithOrder.size) {
-            faithOrder.shuffle()
-            faithOrderIndex = 0
-        }
+        if (faithOrderIndex >= faithOrder.size) rebuildFaithOrder()
         return faithItems[faithOrder[faithOrderIndex++]]
     }
 
@@ -255,12 +265,6 @@ class MainActivity : Activity() {
         locationInfo.setLineSpacing(2.dp().toFloat(), 1f)
         locationInfo.background = null
         infoColumn.addView(locationInfo, LinearLayout.LayoutParams(-1, -2))
-        prayerRowsContainer = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            layoutDirection = View.LAYOUT_DIRECTION_RTL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        infoColumn.addView(prayerRowsContainer, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 10.dp() })
         countdownInfo = label("", 1f, GOLD, true).apply { visibility = View.GONE }
         main.addView(infoColumn, LinearLayout.LayoutParams(0, -2, 0.90f))
         val art = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER }
@@ -397,11 +401,9 @@ class MainActivity : Activity() {
 
 
     private fun updatePrayerCountdown() {
-        if (!::locationInfo.isInitialized || !::prayerRowsContainer.isInitialized) return
-        locationInfo.text = weatherSummary
-        prayerRowsContainer.removeAllViews()
+        if (!::locationInfo.isInitialized || !::countdownInfo.isInitialized) return
         if (prayerTimes.isEmpty()) {
-            prayerRowsContainer.addView(label("مواقيت الصلاة\nجارٍ الحساب...", 12f, Color.WHITE))
+            countdownInfo.text = "الوقت المتبقي\nجارٍ الحساب..."
             return
         }
         val now = System.currentTimeMillis()
@@ -420,46 +422,28 @@ class MainActivity : Activity() {
         nextPrayerName = upcoming?.second ?: ""
         nextPrayerAtMillis = upcoming?.third ?: 0L
 
+        // استعادة عرض المواقيت السابق: قائمة عمودية والعد التنازلي داخل سطر الصلاة القادمة.
+        val builder = android.text.SpannableStringBuilder()
+        builder.append(weatherSummary).append("\nمواقيت الصلاة\n")
         prayerTimes.forEachIndexed { index, pair ->
-            val isNext = upcoming?.first == index
-            val row = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                layoutDirection = View.LAYOUT_DIRECTION_RTL
-                gravity = Gravity.CENTER_VERTICAL
-                setPadding(0, 7.dp(), 0, 7.dp())
+            val start = builder.length
+            builder.append(pair.first).append("     ").append(formatPrayerTime(pair.second))
+            if (upcoming?.first == index) {
+                val totalSeconds = ((nextPrayerAtMillis - now) / 1000L).coerceAtLeast(0L)
+                val hours = totalSeconds / 3600L
+                val minutes = (totalSeconds % 3600L) / 60L
+                val seconds = totalSeconds % 60L
+                builder.append("   ").append(String.format(Locale.US, "%02d:%02d:%02d", hours, minutes, seconds))
             }
-            val name = label(pair.first, 15f, if (isNext) GOLD else Color.WHITE, isNext).apply {
-                gravity = Gravity.CENTER_VERTICAL or Gravity.RIGHT
+            val finish = builder.length
+            if (upcoming?.first == index) {
+                builder.setSpan(android.text.style.BackgroundColorSpan(Color.rgb(255, 224, 120)), start, finish, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+                builder.setSpan(android.text.style.ForegroundColorSpan(Color.rgb(28, 35, 20)), start, finish, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+                builder.setSpan(android.text.style.StyleSpan(Typeface.BOLD), start, finish, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
             }
-            row.addView(name, LinearLayout.LayoutParams(0, 34.dp(), 1f))
-
-            if (isNext) {
-                val secondsLeft = ((nextPrayerAtMillis - now) / 1000L).coerceAtLeast(0L)
-                val h = secondsLeft / 3600L
-                val m = (secondsLeft % 3600L) / 60L
-                val sec = secondsLeft % 60L
-                val countdown = label(String.format(Locale.US, "%02d:%02d:%02d", h, m, sec), 11f, Color.WHITE, true).apply {
-                    gravity = Gravity.CENTER
-                    setPadding(4.dp(), 0, 4.dp(), 0)
-                }
-                row.addView(countdown, LinearLayout.LayoutParams(-2, 34.dp()))
-            } else {
-                row.addView(View(this), LinearLayout.LayoutParams(0, 1, 0.35f))
-            }
-
-            val time = label(formatPrayerTime(pair.second), 13f, if (isNext) Color.rgb(28, 35, 20) else Color.WHITE, isNext).apply {
-                gravity = Gravity.CENTER
-                if (isNext) {
-                    setPadding(9.dp(), 0, 9.dp(), 0)
-                    background = GradientDrawable().apply {
-                        setColor(Color.rgb(255, 224, 120))
-                        cornerRadius = 13.dp().toFloat()
-                    }
-                }
-            }
-            row.addView(time, LinearLayout.LayoutParams(-2, if (isNext) 34.dp() else 30.dp()))
-            prayerRowsContainer.addView(row, LinearLayout.LayoutParams(-1, -2))
+            builder.append("\n")
         }
+        locationInfo.text = builder
         countdownInfo.text = ""
     }
 
