@@ -58,6 +58,7 @@ class MainActivity : Activity() {
     private lateinit var progressBar: ProgressBar
     private lateinit var locationInfo: TextView
     private lateinit var countdownInfo: TextView
+    private lateinit var prayerRowsContainer: LinearLayout
     private var nextPrayerAtMillis = 0L
     private var nextPrayerName = ""
     private var prayerTimes: List<Pair<String, String>> = emptyList()
@@ -248,12 +249,18 @@ class MainActivity : Activity() {
 
         val main = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         val infoColumn = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setPadding(2.dp(), 0, 2.dp(), 0) }
-        locationInfo = label("هولولا\nالطقس: جارٍ التحديث...\nمواقيت الصلاة\nالفجر   --:--\nالظهر   --:--\nالعصر   --:--\nالمغرب   --:--\nالعشاء   --:--", 12f, Color.WHITE)
+        locationInfo = label("هولولا\nالطقس: جارٍ التحديث...", 12f, Color.WHITE)
         locationInfo.gravity = Gravity.CENTER
         locationInfo.setPadding(0, 0, 0, 0)
         locationInfo.setLineSpacing(2.dp().toFloat(), 1f)
         locationInfo.background = null
         infoColumn.addView(locationInfo, LinearLayout.LayoutParams(-1, -2))
+        prayerRowsContainer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        infoColumn.addView(prayerRowsContainer, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 10.dp() })
         countdownInfo = label("", 1f, GOLD, true).apply { visibility = View.GONE }
         main.addView(infoColumn, LinearLayout.LayoutParams(0, -2, 0.90f))
         val art = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER }
@@ -390,9 +397,11 @@ class MainActivity : Activity() {
 
 
     private fun updatePrayerCountdown() {
-        if (!::locationInfo.isInitialized || !::countdownInfo.isInitialized) return
+        if (!::locationInfo.isInitialized || !::prayerRowsContainer.isInitialized) return
+        locationInfo.text = weatherSummary
+        prayerRowsContainer.removeAllViews()
         if (prayerTimes.isEmpty()) {
-            countdownInfo.text = "الوقت المتبقي\\nجارٍ الحساب..."
+            prayerRowsContainer.addView(label("مواقيت الصلاة\nجارٍ الحساب...", 12f, Color.WHITE))
             return
         }
         val now = System.currentTimeMillis()
@@ -411,28 +420,46 @@ class MainActivity : Activity() {
         nextPrayerName = upcoming?.second ?: ""
         nextPrayerAtMillis = upcoming?.third ?: 0L
 
-        // المواقيت عمودياً، والعدّ التنازلي داخل سطر الصلاة القادمة.
-        val builder = android.text.SpannableStringBuilder()
-        builder.append(weatherSummary).append("\nمواقيت الصلاة\n")
         prayerTimes.forEachIndexed { index, pair ->
-            val start = builder.length
-            builder.append(pair.first).append("     ").append(formatPrayerTime(pair.second))
-            if (upcoming?.first == index) {
-                val totalSeconds = ((nextPrayerAtMillis - now) / 1000L).coerceAtLeast(0L)
-                val hours = totalSeconds / 3600L
-                val minutes = (totalSeconds % 3600L) / 60L
-                val seconds = totalSeconds % 60L
-                builder.append("   ").append(String.format(Locale.US, "%02d:%02d:%02d", hours, minutes, seconds))
+            val isNext = upcoming?.first == index
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                layoutDirection = View.LAYOUT_DIRECTION_RTL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(0, 7.dp(), 0, 7.dp())
             }
-            val finish = builder.length
-            if (upcoming?.first == index) {
-                builder.setSpan(android.text.style.BackgroundColorSpan(Color.rgb(255, 224, 120)), start, finish, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-                builder.setSpan(android.text.style.ForegroundColorSpan(Color.rgb(28, 35, 20)), start, finish, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-                builder.setSpan(android.text.style.StyleSpan(Typeface.BOLD), start, finish, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+            val name = label(pair.first, 15f, if (isNext) GOLD else Color.WHITE, isNext).apply {
+                gravity = Gravity.CENTER_VERTICAL or Gravity.RIGHT
             }
-            builder.append("\n")
+            row.addView(name, LinearLayout.LayoutParams(0, 34.dp(), 1f))
+
+            if (isNext) {
+                val secondsLeft = ((nextPrayerAtMillis - now) / 1000L).coerceAtLeast(0L)
+                val h = secondsLeft / 3600L
+                val m = (secondsLeft % 3600L) / 60L
+                val sec = secondsLeft % 60L
+                val countdown = label(String.format(Locale.US, "%02d:%02d:%02d", h, m, sec), 11f, Color.WHITE, true).apply {
+                    gravity = Gravity.CENTER
+                    setPadding(4.dp(), 0, 4.dp(), 0)
+                }
+                row.addView(countdown, LinearLayout.LayoutParams(-2, 34.dp()))
+            } else {
+                row.addView(View(this), LinearLayout.LayoutParams(0, 1, 0.35f))
+            }
+
+            val time = label(formatPrayerTime(pair.second), 13f, if (isNext) Color.rgb(28, 35, 20) else Color.WHITE, isNext).apply {
+                gravity = Gravity.CENTER
+                if (isNext) {
+                    setPadding(9.dp(), 0, 9.dp(), 0)
+                    background = GradientDrawable().apply {
+                        setColor(Color.rgb(255, 224, 120))
+                        cornerRadius = 13.dp().toFloat()
+                    }
+                }
+            }
+            row.addView(time, LinearLayout.LayoutParams(-2, if (isNext) 34.dp() else 30.dp()))
+            prayerRowsContainer.addView(row, LinearLayout.LayoutParams(-1, -2))
         }
-        locationInfo.text = builder
         countdownInfo.text = ""
     }
 
@@ -440,7 +467,7 @@ class MainActivity : Activity() {
         if (Build.VERSION.SDK_INT >= 23 &&
             checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED &&
             checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
-            locationInfo.text = "هولولا\nالطقس: --\nمواقيت الصلاة\nالفجر   --:--\nالظهر   --:--\nالعصر   --:--\nالمغرب   --:--\nالعشاء   --:--"
+            locationInfo.text = "هولولا\nالطقس: --"
             return
         }
         try {
@@ -448,7 +475,7 @@ class MainActivity : Activity() {
             val providers = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
             val loc = providers.mapNotNull { p -> try { lm.getLastKnownLocation(p) } catch (_: Exception) { null } }.maxByOrNull { it.time }
             if (loc != null) loadLocationData(loc) else {
-                locationInfo.text = "هولولا\nالطقس: جارٍ تحديد الحالة...\nمواقيت الصلاة\nالفجر   --:--\nالظهر   --:--\nالعصر   --:--\nالمغرب   --:--\nالعشاء   --:--"
+                locationInfo.text = "هولولا\nالطقس: جارٍ تحديد الحالة..."
                 val provider = providers.firstOrNull { try { lm.isProviderEnabled(it) } catch (_: Exception) { false } }
                 if (provider != null) try {
                     lm.requestSingleUpdate(provider, object : LocationListener {
