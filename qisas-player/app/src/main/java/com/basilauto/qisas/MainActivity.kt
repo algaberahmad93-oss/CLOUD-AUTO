@@ -94,7 +94,7 @@ class MainActivity : Activity() {
             for (i in 0 until array.length()) {
                 val item = array.optJSONObject(i) ?: continue
                 val text = item.optString("text", "").trim()
-                if (text.isNotEmpty() && text.length <= 100) {
+                if (text.isNotEmpty() && (text.length <= 100 || item.optString("source", "").startsWith("القرآن الكريم"))) {
                     faithItems.add(FaithItem(
                         item.optBoolean("isHadith", false),
                         text,
@@ -358,15 +358,15 @@ class MainActivity : Activity() {
         duaTextView = label(currentFaithItem?.text ?: "", 21f, Color.WHITE, true).apply {
             gravity = Gravity.CENTER
             textAlignment = View.TEXT_ALIGNMENT_CENTER
-            maxLines = 2
-            ellipsize = android.text.TextUtils.TruncateAt.END
+            maxLines = 4
+            setAutoSizeTextTypeUniformWithConfiguration(15, 22, 1, TypedValue.COMPLEX_UNIT_SP)
             setShadowLayer(1.5f, 0f, 1f, Color.rgb(0, 0, 0))
         }
         duaSourceView = label(currentFaithItem?.source ?: "", 9f, GOLD).apply {
             gravity = Gravity.CENTER
             textAlignment = View.TEXT_ALIGNMENT_CENTER
-            maxLines = 1
-            ellipsize = android.text.TextUtils.TruncateAt.END
+            maxLines = 2
+            setAutoSizeTextTypeUniformWithConfiguration(8, 10, 1, TypedValue.COMPLEX_UNIT_SP)
         }
         faithTextPanel.addView(duaTextView, LinearLayout.LayoutParams(-1, 0, 1f))
         faithTextPanel.addView(duaSourceView, LinearLayout.LayoutParams(-1, -2))
@@ -383,7 +383,7 @@ class MainActivity : Activity() {
         duaFooter.addView(faithTypeView, LinearLayout.LayoutParams(66.dp(), -1))
         duaFooter.addView(faithTextPanel, LinearLayout.LayoutParams(0, -1, 1f))
         duaFooter.addView(duaSwitch, LinearLayout.LayoutParams(-2, -1))
-        root.addView(duaFooter, LinearLayout.LayoutParams(-1, 68.dp()).apply { topMargin = 4.dp() })
+        root.addView(duaFooter, LinearLayout.LayoutParams(-1, 94.dp()).apply { topMargin = 4.dp() })
         setContentView(root)
         root.post { downloadButton.requestFocus() }
     }
