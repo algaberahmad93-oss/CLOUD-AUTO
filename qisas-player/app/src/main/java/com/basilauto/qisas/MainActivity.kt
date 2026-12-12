@@ -424,11 +424,11 @@ class MainActivity : Activity() {
                 orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
                 setPadding(10.dp(), 7.dp(), 10.dp(), 7.dp())
                 background = rounded(if (index == currentIndex) Color.argb(190, 44, 83, 62) else Color.argb(105, 14, 43, 35), 13, if (index == currentIndex) accentColor else Color.argb(120, Color.red(accentColor), Color.green(accentColor), Color.blue(accentColor)))
-                setOnClickListener { playEpisode(index) }
+                setOnClickListener { playEpisode(index) }; isFocusable = true; isFocusableInTouchMode = true; minHeight = 82.dp(); onFocusChangeListener = View.OnFocusChangeListener { v, focused -> v.alpha = if (focused) 1f else 0.88f; v.scaleX = if (focused) 1.04f else 1f; v.scaleY = if (focused) 1.04f else 1f }
             }
             tile.addView(label("♫", 18f, accentColor, true).apply { gravity = Gravity.CENTER })
             tile.addView(label(ep.title, 11f, Color.WHITE, true).apply { gravity = Gravity.CENTER; maxLines = 2 })
-            list.addView(tile, LinearLayout.LayoutParams(150.dp(), 66.dp()).apply { marginStart = 5.dp(); marginEnd = 5.dp() })
+            list.addView(tile, LinearLayout.LayoutParams(190.dp(), 88.dp()).apply { marginStart = 5.dp(); marginEnd = 5.dp() })
         }
         if (episodes.isNotEmpty()) {
             numberView.text = "${episodes.size} تسجيلاً صوتياً"
