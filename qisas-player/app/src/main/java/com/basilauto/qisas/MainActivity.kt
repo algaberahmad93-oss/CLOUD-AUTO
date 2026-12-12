@@ -47,6 +47,7 @@ class MainActivity : Activity() {
     private var polling = false
     private var extracting = false
     private lateinit var titleView: TextView
+    private lateinit var playerStateView: TextView
     private lateinit var numberView: TextView
     private lateinit var statusView: TextView
     private lateinit var playButton: TextView
@@ -267,6 +268,12 @@ class MainActivity : Activity() {
         titleView = label("أهلاً بك في قصص الأنبياء", 22f, Color.WHITE, true).apply { gravity = Gravity.CENTER; setPadding(0, 5.dp(), 0, 3.dp()) }
         card.addView(numberView, LinearLayout.LayoutParams(-1, -2))
         card.addView(titleView, LinearLayout.LayoutParams(-1, -2))
+        playerStateView = label("● جاهز للاستماع", 11f, GOLD, true).apply {
+            gravity = Gravity.CENTER
+            setPadding(12.dp(), 5.dp(), 12.dp(), 5.dp())
+            background = rounded(Color.rgb(20, 54, 43), 18, Color.rgb(67, 105, 82))
+        }
+        card.addView(playerStateView, LinearLayout.LayoutParams(-2, -2).apply { topMargin = 5.dp(); bottomMargin = 3.dp() })
         card.addView(label("اختر قصة من القائمة للاستماع", 11f, MUTED).apply { gravity = Gravity.CENTER })
         seekBar = SeekBar(this).apply {
             progressTintList = android.content.res.ColorStateList.valueOf(GOLD)
@@ -718,12 +725,25 @@ class MainActivity : Activity() {
                     }
                     override fun onIsPlayingChanged(isPlaying: Boolean) {
                         playButton.text = if (isPlaying) "Ⅱ" else "▶"
+                        if (::playerStateView.isInitialized) {
+                            playerStateView.text = if (isPlaying) "● يُشغّل الآن" else "Ⅱ متوقف مؤقتاً"
+                            playerStateView.setTextColor(if (isPlaying) GOLD else MUTED)
+                        }
                         if (!isPlaying) savePlaybackPosition()
                     }
                     override fun onPlaybackStateChanged(state: Int) {
                         if (state == Player.STATE_ENDED) {
                             savePlaybackPosition()
-                            if (currentIndex < episodes.lastIndex) playEpisode(currentIndex + 1, false)
+                            controller?.pause()
+                            controller?.seekTo(0L)
+                            seekBar.progress = 0
+                            elapsed.text = "00:00"
+                            playButton.text = "▶"
+                            if (::playerStateView.isInitialized) {
+                                playerStateView.text = "✓ انتهت القصة • اختر قصة أخرى"
+                                playerStateView.setTextColor(GOLD)
+                            }
+                            statusView.text = "انتهى播放 التسجيل • المكتبة جاهزة"
                         }
                     }
                 })
@@ -779,6 +799,10 @@ class MainActivity : Activity() {
         p.play()
         getSharedPreferences("qisas", MODE_PRIVATE).edit().putString("last_episode", ep.file.name).apply()
         statusView.text = "يعمل الآن • استمع وتدبّر"
+        if (::playerStateView.isInitialized) {
+            playerStateView.text = "● يُشغّل الآن"
+            playerStateView.setTextColor(GOLD)
+        }
         refreshTileSelection()
     }
 
@@ -817,7 +841,7 @@ class MainActivity : Activity() {
     private fun roundControl(symbol: String, size: Int, primary: Boolean, action: () -> Unit): TextView =
         TextView(this).apply {
             text = symbol; isFocusable = true; isFocusableInTouchMode = true; textSize = if (primary) 30f else if (symbol == "−10" || symbol == "+10") 13f else 21f; gravity = Gravity.CENTER
-            contentDescription = when (symbol) { "▶" -> "تشغيل أو إيقاف مؤقت"; "⏮" -> "القصة السابقة"; "⏭" -> "القصة التالية"; else -> symbol }
+            contentDescription = when (symbol) { "▶" -> "تشغيل أو إيقاف مؤقت"; "⏮" -> "القصة السابقة"; "⏭" -> "القصة التالية"; "−10" -> "رجوع عشر ثوانٍ"; "+10" -> "تقديم عشر ثوانٍ"; else -> symbol }
             setTextColor(if (primary) Color.rgb(14, 39, 30) else Color.WHITE)
             background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(if (primary) GOLD else Color.rgb(38, 83, 65)); if (primary) setStroke(2.dp(), Color.rgb(244, 220, 163)) }
             elevation = if (primary) 7.dp().toFloat() else 2.dp().toFloat()
