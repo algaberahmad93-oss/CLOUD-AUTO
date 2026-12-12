@@ -273,8 +273,8 @@ class MainActivity : Activity() {
         card.addView(times)
         val controls = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; layoutDirection = View.LAYOUT_DIRECTION_LTR; setPadding(0, 7.dp(), 0, 2.dp()) }
         controls.addView(roundControl("⏮", 44, false) { playEpisode(currentIndex - 1, false) })
-        controls.addView(space(7))
-        controls.addView(roundControl("−10", 42, false) { seekBy(-10_000L) })
+        controls.addView(space(4))
+        controls.addView(roundControl("−10", 34, false) { seekBy(-10_000L) })
         controls.addView(space(7))
         playButton = roundControl("▶", 62, true) {
             val p = controller
@@ -285,7 +285,7 @@ class MainActivity : Activity() {
         }
         controls.addView(playButton)
         controls.addView(space(7))
-        controls.addView(roundControl("+10", 42, false) { seekBy(10_000L) })
+        controls.addView(roundControl("+10", 34, false) { seekBy(10_000L) })
         controls.addView(space(7))
         controls.addView(roundControl("⏭", 44, false) { playEpisode(currentIndex + 1, false) })
         card.addView(controls)
@@ -305,23 +305,26 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
-            setPadding(8.dp(), 2.dp(), 8.dp(), 2.dp())
-            background = rounded(Color.rgb(13, 43, 34), 12, Color.rgb(113, 92, 54))
+            setPadding(4.dp(), 2.dp(), 4.dp(), 2.dp())
+            background = null
         }
         val duaPrefs = getSharedPreferences("qisas", MODE_PRIVATE)
         val duaSwitch = Switch(this).apply {
             text = "الأدعية"
-            textSize = 12f
+            textSize = 11f
             setTextColor(GOLD)
             isChecked = duaPrefs.getBoolean("dua_display_enabled", true)
         }
         duaTextView = label(duaTexts.firstOrNull() ?: "اللهم اغفر لنا وارحمنا", 14f, Color.WHITE, true).apply {
             gravity = Gravity.CENTER
             textAlignment = View.TEXT_ALIGNMENT_CENTER
+            textSize = 22f
+            setTypeface(typeface, Typeface.BOLD)
             maxLines = 2
             ellipsize = android.text.TextUtils.TruncateAt.END
             visibility = if (duaSwitch.isChecked) View.VISIBLE else View.GONE
-            setPadding(8.dp(), 0, 8.dp(), 0)
+            setPadding(12.dp(), 0, 12.dp(), 0)
+            setShadowLayer(1.5f, 0f, 1f, Color.rgb(0, 0, 0))
         }
         duaSwitch.setOnCheckedChangeListener { _, enabled ->
             duaPrefs.edit().putBoolean("dua_display_enabled", enabled).apply()
@@ -333,7 +336,7 @@ class MainActivity : Activity() {
         }
         duaFooter.addView(duaSwitch, LinearLayout.LayoutParams(-2, -1))
         duaFooter.addView(duaTextView, LinearLayout.LayoutParams(0, -1, 1f))
-        root.addView(duaFooter, LinearLayout.LayoutParams(-1, 48.dp()).apply { topMargin = 5.dp() })
+        root.addView(duaFooter, LinearLayout.LayoutParams(-1, 62.dp()).apply { topMargin = 4.dp() })
         setContentView(root)
         root.post { downloadButton.requestFocus() }
     }
@@ -780,7 +783,7 @@ class MainActivity : Activity() {
         TextView(this).apply { this.text = text; textSize = size; setTextColor(color); if (bold) setTypeface(typeface, Typeface.BOLD); gravity = Gravity.CENTER_VERTICAL; includeFontPadding = false }
     private fun roundControl(symbol: String, size: Int, primary: Boolean, action: () -> Unit): TextView =
         TextView(this).apply {
-            text = symbol; isFocusable = true; isFocusableInTouchMode = true; textSize = if (primary) 30f else 23f; gravity = Gravity.CENTER
+            text = symbol; isFocusable = true; isFocusableInTouchMode = true; textSize = if (primary) 30f else if (symbol == "−10" || symbol == "+10") 16f else 21f; gravity = Gravity.CENTER
             contentDescription = when (symbol) { "▶" -> "تشغيل أو إيقاف مؤقت"; "⏮" -> "القصة السابقة"; "⏭" -> "القصة التالية"; else -> symbol }
             setTextColor(if (primary) Color.rgb(14, 39, 30) else Color.WHITE)
             background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(if (primary) GOLD else Color.rgb(38, 83, 65)); if (primary) setStroke(2.dp(), Color.rgb(244, 220, 163)) }
