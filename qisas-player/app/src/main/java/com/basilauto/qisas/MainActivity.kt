@@ -654,12 +654,6 @@ class MainActivity : Activity() {
             setOnClickListener { action() }
         }
 
-    private fun showNextFaithItem() {
-        faithIndex = (faithIndex + 1) % faithItems.size
-        val item = faithItems[faithIndex]
-        faithView.text = "${item.first}: ${item.second}\n${item.third}"
-    }
-
     private fun updatePrayerFromDeviceLocation() {
         val fine = checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
         val coarse = checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
