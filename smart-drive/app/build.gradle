@@ -1,15 +1,44 @@
 plugins { id 'com.android.application' }
 
+import java.util.Base64
+
+// Fixed sideload signing identity: keeps every downloaded update compatible.
+// This key is for direct APK distribution, not Google Play publishing.
+def signingKeyFile = file("$buildDir/keys/smart-drive-signing.jks")
+if (!signingKeyFile.exists()) {
+    signingKeyFile.parentFile.mkdirs()
+    signingKeyFile.bytes = Base64.decoder.decode(file("signing/smart-drive-release.jks.base64").text.trim())
+}
+
 android {
     namespace 'com.basilauto.smartdrive'
     compileSdk 35
+
+    signingConfigs {
+        stable {
+            storeFile signingKeyFile
+            storePassword 'SmartDrive2026!'
+            keyAlias 'smartdrive'
+            keyPassword 'SmartDrive2026!'
+        }
+    }
 
     defaultConfig {
         applicationId 'com.basilauto.smartdrive'
         minSdk 23
         targetSdk 28
-        versionCode 1
-        versionName '1.0.0'
+        versionCode 2
+        versionName '1.0.1'
+    }
+
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.stable
+        }
+        release {
+            signingConfig signingConfigs.stable
+            minifyEnabled false
+        }
     }
 
     compileOptions {
