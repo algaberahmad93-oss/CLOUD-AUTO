@@ -1000,7 +1000,8 @@ class MainActivity : Activity() {
         try { unregisterReceiver(completeReceiver) } catch (_: Exception) {}
         setPlayerMotion(false)
         equalizerAnimations.forEach { it.cancel() }
-        discPulse?.cancel()\n        controller?.release(); controller = null; controllerFuture = null
+        discPulse?.cancel()
+        controller?.release(); controller = null; controllerFuture = null
         worker.shutdown()
         super.onDestroy()
     }
