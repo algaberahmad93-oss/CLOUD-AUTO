@@ -1,9 +1,9 @@
-name: Build YT Float ARMv7 APK
+name: Build SMART YOUTUBE ARMv7 APK
 on:
   workflow_dispatch:
   push:
     branches:
-      - build/youtube-float-v7a
+      - feature/smart-youtube-v7a
     paths:
       - 'youtube-float/**'
       - '.github/workflows/youtube-float-v7a.yml'
@@ -29,10 +29,13 @@ jobs:
         with:
           gradle-version: '8.7'
       - name: Build APK
-        run: gradle -p youtube-float assembleDebug
+        run: |
+          gradle -p youtube-float assembleDebug
+          mkdir -p youtube-float/dist
+          cp youtube-float/app/build/outputs/apk/debug/app-debug.apk youtube-float/dist/SMART-YOUTUBE.apk
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: YT-Float-ARMv7-debug
-          path: youtube-float/app/build/outputs/apk/debug/*.apk
+          name: SMART-YOUTUBE
+          path: youtube-float/dist/SMART-YOUTUBE.apk
           if-no-files-found: error
