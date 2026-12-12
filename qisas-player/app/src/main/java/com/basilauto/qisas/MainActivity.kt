@@ -625,18 +625,46 @@ class MainActivity : Activity() {
                 prayerView.text = "جارٍ انتظار موقع الجهاز… تأكد من تفعيل الموقع."
                 val provider = if (lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) LocationManager.NETWORK_PROVIDER else LocationManager.GPS_PROVIDER
                 lm.requestSingleUpdate(provider, object : android.location.LocationListener {
-                    override fun onLocationChanged(location: Location) { prayerView.text = prayerTimesText(location) }
+                    override fun onLocationChanged(location: Location) {
+                        prayerView.text = prayerTimesText(location)
+                        updateWeather(location)
+                    }
                     @Deprecated("Deprecated in Android")
                     override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {}
                     override fun onProviderEnabled(provider: String) {}
                     override fun onProviderDisabled(provider: String) {}
                 }, Looper.getMainLooper())
-            } else prayerView.text = prayerTimesText(loc)
+            } else { prayerView.text = prayerTimesText(loc); updateWeather(loc) }
         } catch (_: Exception) { prayerView.text = "تعذر تحديد الموقع حالياً." }
     }
 
     private fun prayerTimesText(loc: Location): String =
         "الفجر  ${prayerTime(loc, 18.0, true)}\\nالظهر  ${prayerTime(loc, 0.0, false)}\\nالعصر  ${asrTime(loc)}\\nالمغرب ${prayerTime(loc, 0.833, false)}\\nالعشاء ${prayerTime(loc, 17.0, false)}"
+
+    private fun updateWeather(loc: Location) {
+        worker.execute {
+            try {
+                val url = java.net.URL("https://api.open-meteo.com/v1/forecast?latitude=${loc.latitude}&longitude=${loc.longitude}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code&timezone=auto")
+                val connection = (url.openConnection() as java.net.HttpURLConnection).apply { connectTimeout = 8000; readTimeout = 8000 }
+                val json = connection.inputStream.bufferedReader().use { it.readText() }
+                connection.disconnect()
+                val current = org.json.JSONObject(json).getJSONObject("current")
+                val temp = current.optDouble("temperature_2m", Double.NaN)
+                val feels = current.optDouble("apparent_temperature", Double.NaN)
+                val code = current.optInt("weather_code", -1)
+                val humidity = current.optInt("relative_humidity_2m", -1)
+                val description = when (code) {
+                    0 -> "سماء صافية"; 1, 2 -> "غائم جزئياً"; 3 -> "غائم"
+                    45, 48 -> "ضباب"; 51, 53, 55, 56, 57 -> "رذاذ"
+                    61, 63, 65, 66, 67, 80, 81, 82 -> "أمطار"
+                    71, 73, 75, 77, 85, 86 -> "ثلوج"; 95, 96, 99 -> "عواصف رعدية"
+                    else -> "حالة الطقس"
+                }
+                val result = if (temp.isNaN()) "الطقس غير متاح" else "$description • ${temp.toInt()}° • محسوسة ${feels.toInt()}° • رطوبة $humidity%"
+                runOnUiThread { weatherView.text = result }
+            } catch (_: Exception) { runOnUiThread { weatherView.text = "تعذر تحديث الطقس" } }
+        }
+    }
 
     private fun prayerTime(loc: Location, angle: Double, morning: Boolean): String {
         val cal = Calendar.getInstance()
