@@ -64,7 +64,7 @@ class MainActivity : Activity() {
     private var lastPositionSaveAt = 0L
 
     private lateinit var duaTextView: TextView
-    private var duaIndex = 0
+    private var duaOrderIndex = 0
     private val duaTexts = listOf(
         "العفو والمغفرة",
         "الهداية والثبات على الحق",
@@ -101,11 +101,24 @@ class MainActivity : Activity() {
         "يا أرحم الراحمين امنحني $topic"
     ) }
 
+    // ترتيب عشوائي بلا تكرار حتى تظهر جميع الأدعية، ثم يُخلط من جديد.
+    private val duaOrder = mutableListOf<Int>().apply {
+        addAll(duaTexts.indices)
+        shuffle()
+    }
+
+    private fun nextDua(): String {
+        if (duaOrderIndex >= duaOrder.size) {
+            duaOrder.shuffle()
+            duaOrderIndex = 0
+        }
+        return duaTexts[duaOrder[duaOrderIndex++]]
+    }
+
     private val duaRotationTask = object : Runnable {
         override fun run() {
             if (::duaTextView.isInitialized && duaTextView.visibility == View.VISIBLE && duaTexts.isNotEmpty()) {
-                duaTextView.text = duaTexts[duaIndex % duaTexts.size]
-                duaIndex = (duaIndex + 1) % duaTexts.size
+                duaTextView.text = nextDua()
             }
             handler.postDelayed(this, 20_000L)
         }
@@ -315,7 +328,7 @@ class MainActivity : Activity() {
             setTextColor(GOLD)
             isChecked = duaPrefs.getBoolean("dua_display_enabled", true)
         }
-        duaTextView = label(duaTexts.firstOrNull() ?: "اللهم اغفر لنا وارحمنا", 14f, Color.WHITE, true).apply {
+        duaTextView = label(nextDua(), 14f, Color.WHITE, true).apply {
             gravity = Gravity.CENTER
             textAlignment = View.TEXT_ALIGNMENT_CENTER
             textSize = 22f
@@ -330,8 +343,7 @@ class MainActivity : Activity() {
             duaPrefs.edit().putBoolean("dua_display_enabled", enabled).apply()
             duaTextView.visibility = if (enabled) View.VISIBLE else View.GONE
             if (enabled) {
-                duaTextView.text = duaTexts[duaIndex % duaTexts.size]
-                duaIndex = (duaIndex + 1) % duaTexts.size
+                duaTextView.text = nextDua()
             }
         }
         duaFooter.addView(duaSwitch, LinearLayout.LayoutParams(-2, -1))
