@@ -69,6 +69,8 @@ class MainActivity : Activity() {
     private lateinit var duaSourceView: TextView
     private lateinit var contentKindView: TextView
     private var faithContentIndex = -1
+    private var faithOrder = mutableListOf<Int>()
+    private var faithOrderPosition = 0
     private val faithContents = listOf(
         FaithContent(false, "رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ", "القرآن الكريم • سورة البقرة: 201"),
         FaithContent(false, "رَبَّنَا لَا تُزِغْ قُلُوبَنَا بَعْدَ إِذْ هَدَيْتَنَا وَهَبْ لَنَا مِنْ لَدُنْكَ رَحْمَةً إِنَّكَ أَنْتَ الْوَهَّابُ", "القرآن الكريم • سورة آل عمران: 8"),
@@ -86,7 +88,18 @@ class MainActivity : Activity() {
 
     private fun showNextFaithContent() {
         if (faithContents.isEmpty()) return
-        faithContentIndex = (faithContentIndex + 1) % faithContents.size
+        if (faithOrderPosition >= faithOrder.size) {
+            val previousIndex = faithContentIndex
+            faithOrder = faithContents.indices.shuffled().toMutableList()
+            if (faithOrder.size > 1 && faithOrder.first() == previousIndex) {
+                val swapIndex = (1 until faithOrder.size).random()
+                val first = faithOrder[0]
+                faithOrder[0] = faithOrder[swapIndex]
+                faithOrder[swapIndex] = first
+            }
+            faithOrderPosition = 0
+        }
+        faithContentIndex = faithOrder[faithOrderPosition++]
         val item = faithContents[faithContentIndex]
         duaTextView.text = item.text
         duaSourceView.text = item.source
@@ -205,22 +218,26 @@ class MainActivity : Activity() {
             progressBackgroundTintList = android.content.res.ColorStateList.valueOf(Color.rgb(51, 82, 68))
         }
         root.addView(progressBar, LinearLayout.LayoutParams(-1, 5.dp()).apply { topMargin = 8.dp() })
-        statusView = label("اضغط «تنزيل المكتبة» لتحميل القصص وحفظها للاستماع دون إنترنت", 11f, MUTED)
-        root.addView(statusView, LinearLayout.LayoutParams(-1, 25.dp()))
+        statusView = label("اضغط «تنزيل المكتبة» لتحميل القصص وحفظها للاستماع دون إنترنت", 10f, MUTED)
+        root.addView(statusView, LinearLayout.LayoutParams(-1, 23.dp()))
         root.addView(View(this).apply { setBackgroundColor(Color.rgb(42, 79, 65)) },
             LinearLayout.LayoutParams(-1, 1.dp()).apply { topMargin = 3.dp(); bottomMargin = 8.dp() })
 
         val main = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         val infoColumn = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL; setPadding(2.dp(), 4.dp(), 2.dp(), 4.dp()) }
-        locationInfo = label("هولولا\nالطقس: جارٍ التحديث...\nمواقيت الصلاة\nالفجر   --:--\nالظهر   --:--\nالعصر   --:--\nالمغرب   --:--\nالعشاء   --:--", 13f, Color.WHITE)
-        locationInfo.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-        locationInfo.setLineSpacing(2.dp().toFloat(), 1f)
+        locationInfo = label("هولولا\nالطقس: جارٍ التحديث...\nمواقيت الصلاة\nالفجر   --:--\nالظهر   --:--\nالعصر   --:--\nالمغرب   --:--\nالعشاء   --:--", 12.5f, Color.WHITE)
+        locationInfo.gravity = Gravity.CENTER
+        locationInfo.setPadding(10.dp(), 9.dp(), 10.dp(), 9.dp())
+        locationInfo.setLineSpacing(4.dp().toFloat(), 1.05f)
+        locationInfo.background = rounded(Color.rgb(13, 45, 36), 16, Color.rgb(111, 139, 103))
         infoColumn.addView(locationInfo, LinearLayout.LayoutParams(-1, -2))
-        countdownInfo = label("الصلاة القادمة: جارٍ الحساب...\nالمتبقي: --:--:--", 14f, GOLD, true).apply {
+        countdownInfo = label("الصلاة القادمة\nجارٍ الحساب...  •  --:--:--", 13f, GOLD, true).apply {
             gravity = Gravity.CENTER
-            setLineSpacing(5.dp().toFloat(), 1f)
+            setPadding(8.dp(), 8.dp(), 8.dp(), 8.dp())
+            setLineSpacing(3.dp().toFloat(), 1f)
+            background = rounded(Color.rgb(24, 57, 44), 14, GOLD)
         }
-        infoColumn.addView(countdownInfo, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 6.dp() })
+        infoColumn.addView(countdownInfo, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 7.dp() })
         main.addView(infoColumn, LinearLayout.LayoutParams(0, -2, 0.90f))
         val art = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER }
         art.addView(TextView(this).apply {
@@ -284,9 +301,14 @@ class MainActivity : Activity() {
         main.addView(card, LinearLayout.LayoutParams(0, -1, 1.55f))
         root.addView(main, LinearLayout.LayoutParams(-1, 0, 1f))
 
-        val listHeader = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(2.dp(), 8.dp(), 2.dp(), 6.dp()) }
-        listHeader.addView(label("حلقات المكتبة", 14f, Color.WHITE, true), LinearLayout.LayoutParams(0, -2, 1f))
-        listHeader.addView(label("اسحب جانبياً لاستعراض الحلقات", 10f, MUTED))
+        val listHeader = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(12.dp(), 7.dp(), 12.dp(), 7.dp())
+            background = rounded(Color.rgb(17, 49, 39), 13, Color.rgb(105, 132, 96))
+        }
+        listHeader.addView(label("♫  مكتبة القصص الصوتية", 14f, GOLD, true), LinearLayout.LayoutParams(0, -2, 1f))
+        listHeader.addView(label("اسحب لاستعراض الحلقات", 9.5f, MUTED))
         root.addView(listHeader)
         val horizontal = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = true; setFillViewport(false) }
         list = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
@@ -358,14 +380,14 @@ class MainActivity : Activity() {
         if (!::countdownInfo.isInitialized) return
         val remaining = nextPrayerAtMillis - System.currentTimeMillis()
         if (nextPrayerAtMillis <= 0L || remaining <= 0L) {
-            countdownInfo.text = if (nextPrayerName.isBlank()) "الصلاة القادمة: جارٍ الحساب..." else "الصلاة القادمة: $nextPrayerName\nالمتبقي: جارٍ التحديث..."
+            countdownInfo.text = if (nextPrayerName.isBlank()) "الصلاة القادمة\nجارٍ الحساب..." else "الصلاة القادمة: $nextPrayerName\nالمتبقي للصلاة: جارٍ التحديث..."
             return
         }
         val totalSeconds = remaining / 1000L
         val hours = totalSeconds / 3600L
         val minutes = (totalSeconds % 3600L) / 60L
         val seconds = totalSeconds % 60L
-        countdownInfo.text = "الصلاة القادمة: $nextPrayerName\nالمتبقي للصلاة: " +
+        countdownInfo.text = "الصلاة القادمة: $nextPrayerName\nالوقت المتبقي: " +
             String.format(Locale.US, "%02d:%02d:%02d", hours, minutes, seconds)
     }
 
@@ -447,11 +469,12 @@ class MainActivity : Activity() {
                     } catch (_: Exception) { null }
                 }.minByOrNull { it.second }
                 val display = buildString {
-                    append("هولولا\n")
-                    append(weatherIcon + " " + (if (temp.isNaN()) "--" else String.format(Locale.US, "%.0f°", temp)) + "  " + condition + "\n\n")
+                    append("هولولا  •  الطقس\n")
+                    append(weatherIcon + "  " + (if (temp.isNaN()) "--" else String.format(Locale.US, "%.0f°", temp)) + "  " + condition + "\n")
+                    append("━━━━━━━━━━━━\n")
                     append("مواقيت الصلاة\n")
                     prayers.forEach { (name, value) ->
-                        append(name + "      " + formatPrayerTime(value) + "\n")
+                        append(name + "     │     " + formatPrayerTime(value) + "\n")
                     }
                 }.trimEnd()
                 handler.post {
