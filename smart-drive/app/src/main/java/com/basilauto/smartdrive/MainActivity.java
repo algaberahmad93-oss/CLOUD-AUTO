@@ -6,6 +6,9 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.content.pm.ApplicationInfo;
+import android.media.MediaPlayer;
+import android.net.Uri;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -19,6 +22,7 @@ import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.WindowManager;
+import android.widget.ScrollView;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -37,6 +41,9 @@ public class MainActivity extends Activity implements LocationListener {
     private final Handler handler = new Handler();
     private String currentPage = "home";
     private SharedPreferences prefs;
+    private MediaPlayer mediaPlayer;
+    private TextView audioStatus;
+    private static final int PICK_AUDIO = 82;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -129,7 +136,7 @@ public class MainActivity extends Activity implements LocationListener {
         root.addView(content, cp);
         if ("home".equals(currentPage)) showHome(); else showPage(currentPage);
         LinearLayout nav = row();
-        String[][] navItems = {{"الرئيسية","home"},{"القيادة","drive"},{"الطقس","weather"},{"الصلاة","prayer"},{"الصوتيات","audio"},{"الإعدادات","settings"}};
+        String[][] navItems = {{"الرئيسية","home"},{"القيادة","drive"},{"الطقس","weather"},{"الصلاة","prayer"},{"الصوتيات","audio"},{"التطبيقات","apps"},{"الإعدادات","settings"}};
         for (String[] item : navItems) {
             Button b = action(item[0], () -> { currentPage = item[1]; render(); });
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, dp(48), 1);
@@ -180,8 +187,8 @@ public class MainActivity extends Activity implements LocationListener {
         if ("drive".equals(page)) { heading="لوحة القيادة"; description="تعرض السرعة الحقيقية عند توفر GPS. لا يتم تخمين السرعة أو توليد بيانات وهمية."; }
         else if ("weather".equals(page)) { heading="الطقس"; description="سيتم ربط الطقس المباشر ومعلومات المطر والثلوج بعد تفعيل خدمة الموقع والإنترنت."; }
         else if ("prayer".equals(page)) { heading="مواقيت الصلاة"; description="سيتم حساب المواقيت وفق موقعك وطريقة الحساب التي تختارها."; }
-        else if ("audio".equals(page)) { heading="الصوتيات"; description="المرحلة التالية: استعراض ملفات الصوت المحلية، قوائم التشغيل، واستكمال آخر موضع."; }
-        else if ("apps".equals(page)) { heading="التطبيقات"; description="المرحلة التالية: عرض التطبيقات المثبتة واختيار اختصارات الشاشة الرئيسية."; }
+        else if ("audio".equals(page)) { showAudioPage(); return; }
+        else if ("apps".equals(page)) { showAppsPage(); return; }
         else { heading="الإعدادات"; description="تفضيلات العرض محفوظة على الجهاز. اختر مظهر الواجهة."; }
         TextView h = text(heading, 27, GOLD, true); h.setGravity(Gravity.CENTER);
         content.addView(h, new LinearLayout.LayoutParams(-1, dp(70)));
@@ -201,6 +208,94 @@ public class MainActivity extends Activity implements LocationListener {
         Button back = action("العودة إلى الرئيسية", () -> { currentPage="home"; render(); });
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, dp(52)); p.topMargin = dp(8);
         content.addView(back, p);
+    }
+
+    private void showAudioPage() {
+        content.removeAllViews();
+        TextView h = text("مشغل الصوتيات", 27, GOLD, true);
+        content.addView(h, new LinearLayout.LayoutParams(-1, dp(64)));
+        audioStatus = text("اختر ملفاً صوتياً من ذاكرة الجهاز", 18, Color.WHITE, false);
+        audioStatus.setBackground(shape(PANEL, Color.rgb(38,55,78), 18));
+        content.addView(audioStatus, new LinearLayout.LayoutParams(-1, 0, 1));
+        Button choose = action("اختيار ملف صوتي", () -> {
+            Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            i.addCategory(Intent.CATEGORY_OPENABLE);
+            i.setType("audio/*");
+            startActivityForResult(i, PICK_AUDIO);
+        });
+        content.addView(choose, new LinearLayout.LayoutParams(-1, dp(52)));
+        Button play = action("تشغيل / إيقاف مؤقت", () -> {
+            if (mediaPlayer == null) { audioStatus.setText("اختر ملفاً صوتياً أولاً"); return; }
+            if (mediaPlayer.isPlaying()) { mediaPlayer.pause(); audioStatus.setText("متوقف مؤقتاً"); }
+            else { mediaPlayer.start(); audioStatus.setText("يعمل الآن"); }
+        });
+        LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(-1, dp(52)); pp.topMargin = dp(8);
+        content.addView(play, pp);
+        Button stop = action("إيقاف الصوت", () -> {
+            if (mediaPlayer != null) { mediaPlayer.stop(); mediaPlayer.release(); mediaPlayer = null; }
+            audioStatus.setText("تم إيقاف الصوت");
+        });
+        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-1, dp(52)); sp.topMargin = dp(8);
+        content.addView(stop, sp);
+        addBackButton();
+    }
+
+    private void showAppsPage() {
+        content.removeAllViews();
+        TextView h = text("التطبيقات المثبتة", 25, GOLD, true);
+        content.addView(h, new LinearLayout.LayoutParams(-1, dp(58)));
+        ScrollView scroll = new ScrollView(this);
+        LinearLayout list = column();
+        java.util.List<ApplicationInfo> apps = getPackageManager().getInstalledApplications(0);
+        java.util.Collections.sort(apps, (a,b) -> getPackageManager().getApplicationLabel(a).toString()
+                .compareToIgnoreCase(getPackageManager().getApplicationLabel(b).toString()));
+        int shown = 0;
+        for (ApplicationInfo app : apps) {
+            if (getPackageManager().getLaunchIntentForPackage(app.packageName) == null) continue;
+            if ((app.flags & ApplicationInfo.FLAG_SYSTEM) != 0) continue;
+            String name = getPackageManager().getApplicationLabel(app).toString();
+            Button launch = action("فتح  " + name, () -> {
+                Intent launchIntent = getPackageManager().getLaunchIntentForPackage(app.packageName);
+                if (launchIntent != null) startActivity(launchIntent);
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, dp(48));
+            lp.setMargins(dp(4), dp(3), dp(4), dp(3)); list.addView(launch, lp);
+            shown++;
+        }
+        if (shown == 0) list.addView(text("لا توجد تطبيقات قابلة للتشغيل", 17, MUTED, false));
+        scroll.addView(list);
+        content.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+        addBackButton();
+    }
+
+    private void addBackButton() {
+        Button back = action("العودة إلى الرئيسية", () -> { currentPage="home"; render(); });
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, dp(50));
+        p.topMargin = dp(7); content.addView(back, p);
+    }
+
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == PICK_AUDIO && resultCode == RESULT_OK && data != null && data.getData() != null) {
+            Uri uri = data.getData();
+            try {
+                if (mediaPlayer != null) { mediaPlayer.release(); mediaPlayer = null; }
+                mediaPlayer = new MediaPlayer();
+                mediaPlayer.setDataSource(this, uri);
+                mediaPlayer.setOnPreparedListener(mp -> {
+                    mp.start();
+                    if (audioStatus != null) audioStatus.setText("يعمل الآن: " + uri.getLastPathSegment());
+                });
+                mediaPlayer.setOnErrorListener((mp, what, extra) -> {
+                    if (audioStatus != null) audioStatus.setText("تعذر تشغيل هذا الملف الصوتي");
+                    return true;
+                });
+                mediaPlayer.prepareAsync();
+                if (audioStatus != null) audioStatus.setText("جارٍ تجهيز الملف الصوتي...");
+            } catch (Exception e) {
+                if (audioStatus != null) audioStatus.setText("تعذر فتح الملف الصوتي");
+            }
+        }
     }
 
     private void startGps() {
@@ -240,6 +335,7 @@ public class MainActivity extends Activity implements LocationListener {
     @Override protected void onDestroy() {
         handler.removeCallbacksAndMessages(null);
         if (locationManager != null) locationManager.removeUpdates(this);
+        if (mediaPlayer != null) { mediaPlayer.release(); mediaPlayer = null; }
         super.onDestroy();
     }
 }
