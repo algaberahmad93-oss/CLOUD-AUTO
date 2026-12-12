@@ -71,6 +71,8 @@ class MainActivity : Activity() {
     private lateinit var progressBar: ProgressBar
     private lateinit var prayerView: TextView
     private lateinit var faithView: TextView
+    private lateinit var faithTypeView: TextView
+    private lateinit var faithSourceView: TextView
     private lateinit var clockView: TextView
     private lateinit var dateView: TextView
     private lateinit var weatherView: TextView
@@ -86,16 +88,60 @@ class MainActivity : Activity() {
             handler.postDelayed(this, 1000L)
         }
     }
-    private val faithItems = listOf(
-        Triple("حديث نبوي", "إنما الأعمال بالنيات، وإنما لكل امرئ ما نوى.", "صحيح البخاري 1 • صحيح مسلم 1907"),
-        Triple("حديث نبوي", "لا يؤمن أحدكم حتى يحب لأخيه ما يحب لنفسه.", "صحيح البخاري 13 • صحيح مسلم 45"),
-        Triple("حديث نبوي", "من كان يؤمن بالله واليوم الآخر فليقل خيراً أو ليصمت.", "صحيح البخاري 6018 • صحيح مسلم 47"),
-        Triple("ذكر", "سبحان الله وبحمده.", "صحيح البخاري 6405 • صحيح مسلم 2691"),
-        Triple("ذكر", "لا حول ولا قوة إلا بالله.", "صحيح البخاري 6384 • صحيح مسلم 2704"),
-        Triple("دعاء", "اللهم أعني على ذكرك وشكرك وحسن عبادتك.", "سنن أبي داود 1522 • سنن النسائي 1303"),
-        Triple("دعاء", "ربنا آتنا في الدنيا حسنة وفي الآخرة حسنة وقنا عذاب النار.", "القرآن الكريم • البقرة: 201"),
-        Triple("ذكر", "أستغفر الله وأتوب إليه.", "صحيح البخاري 6307")
-    )
+    private data class FaithItem(val isHadith: Boolean, val text: String, val source: String)
+    private val faithItems = mutableListOf<FaithItem>()
+    private val faithOrder = mutableListOf<Int>()
+    private var faithOrderIndex = 0
+    private var currentFaithItem: FaithItem? = null
+
+    private fun faithLabel(item: FaithItem): String {
+        if (item.source.trim().startsWith("القرآن الكريم")) return "📗 قرآن"
+        return if (item.isHadith) "📖 حديث" else "🤲 دعاء"
+    }
+
+    private fun loadFaithContents() {
+        faithItems.clear()
+        try {
+            val raw = assets.open("faith_contents.json").bufferedReader(Charsets.UTF_8).use { it.readText() }
+            val array = org.json.JSONArray(raw)
+            for (i in 0 until array.length()) {
+                val item = array.optJSONObject(i) ?: continue
+                val value = item.optString("text", "").trim()
+                val source = item.optString("source", "المصدر غير محدد")
+                if (value.isNotEmpty() && (value.length <= 100 || source.startsWith("القرآن الكريم"))) {
+                    faithItems.add(FaithItem(item.optBoolean("isHadith", false), value, source))
+                }
+            }
+        } catch (_: Exception) { faithItems.clear() }
+        faithOrderIndex = 0
+        rebuildFaithOrder()
+    }
+
+    private fun rebuildFaithOrder() {
+        val remaining = faithItems.indices.toMutableList()
+        faithOrder.clear()
+        var previousCategory = currentFaithItem?.let { faithLabel(it) }
+        while (remaining.isNotEmpty()) {
+            val alternatives = remaining.filter { faithLabel(faithItems[it]) != previousCategory }
+            val pool = if (alternatives.isNotEmpty()) alternatives else remaining
+            val chosen = pool.random()
+            faithOrder.add(chosen)
+            previousCategory = faithLabel(faithItems[chosen])
+            remaining.remove(chosen)
+        }
+        faithOrderIndex = 0
+    }
+
+    private fun showNextFaithItem() {
+        if (faithItems.isEmpty()) return
+        if (faithOrderIndex >= faithOrder.size) rebuildFaithOrder()
+        val item = faithItems[faithOrder[faithOrderIndex++]]
+        currentFaithItem = item
+        faithTypeView.text = faithLabel(item)
+        faithView.text = item.text
+        faithSourceView.text = item.source
+    }
+
     private lateinit var list: LinearLayout
     private var seeking = false
     private var themeIndex = 0
@@ -172,6 +218,7 @@ class MainActivity : Activity() {
         registerReceiver(completeReceiver, IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE))
         buildInterface()
         refreshEpisodes()
+        loadFaithContents()
         showNextFaithItem()
         updatePrayerFromDeviceLocation()
         connectPlayback()
@@ -295,8 +342,12 @@ class MainActivity : Activity() {
         prayerView = label("الفجر  --:--\nالظهر --:--\nالعصر --:--\nالمغرب --:--\nالعشاء --:--", 13f, Color.WHITE, true)
         prayerPanel.addView(prayerView)
         val faithPanel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(10.dp(), 5.dp(), 10.dp(), 5.dp()); gravity = Gravity.CENTER_VERTICAL }
+        faithTypeView = label("دعاء / حديث", 12f, accentColor, true).apply { gravity = Gravity.CENTER }
         faithView = label("", 15f, Color.WHITE, true).apply { maxLines = 3; gravity = Gravity.CENTER }
+        faithSourceView = label("", 9f, MUTED).apply { gravity = Gravity.CENTER; maxLines = 2 }
+        faithPanel.addView(faithTypeView)
         faithPanel.addView(faithView, LinearLayout.LayoutParams(-1, 0, 1f))
+        faithPanel.addView(faithSourceView)
         faithPanel.addView(focusButton("ذكر آخر", 13f) { showNextFaithItem() }, LinearLayout.LayoutParams(-2, 42.dp()))
         val timePanel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setPadding(6.dp(), 5.dp(), 6.dp(), 5.dp()) }
         clockView = label("--:--", 26f, accentColor, true).apply { gravity = Gravity.CENTER }
