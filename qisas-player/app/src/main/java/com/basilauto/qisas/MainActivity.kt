@@ -70,6 +70,15 @@ class MainActivity : Activity() {
     private lateinit var faithTypeView: TextView
     private var duaOrderIndex = 0
     private data class FaithItem(val isHadith: Boolean, val text: String, val source: String)
+
+    private fun faithLabel(item: FaithItem): String {
+        val source = item.source.trim()
+        if (source.startsWith("القرآن الكريم")) {
+            val verseInfo = source.substringAfter("•", "").trim()
+            return if (verseInfo.isNotEmpty()) "📗 $verseInfo" else "📗 القرآن الكريم"
+        }
+        return if (item.isHadith) "📖 حديث" else "🤲 دعاء"
+    }
     private val faithItems = mutableListOf<FaithItem>()
     private val faithOrder = mutableListOf<Int>()
     private var faithOrderIndex = 0
@@ -115,7 +124,7 @@ class MainActivity : Activity() {
         currentFaithItem = item
         if (::duaTextView.isInitialized) duaTextView.text = item.text
         if (::faithTypeView.isInitialized) {
-            faithTypeView.text = if (item.isHadith) "📖 حديث" else "🤲 دعاء وذكر"
+            faithTypeView.text = faithLabel(item)
         }
     }
 
@@ -331,7 +340,7 @@ class MainActivity : Activity() {
             isChecked = duaPrefs.getBoolean("dua_display_enabled", true)
         }
         faithTypeView = label(
-            currentFaithItem?.let { if (it.isHadith) "📖 حديث" else "🤲 دعاء وذكر" } ?: "المحتوى",
+            currentFaithItem?.let { faithLabel(it) } ?: "المحتوى",
             11f, GOLD, true
         ).apply {
             gravity = Gravity.CENTER
