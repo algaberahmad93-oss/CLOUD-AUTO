@@ -25,7 +25,7 @@ import java.util.zip.ZipInputStream
 
 class MainActivity : Activity() {
     data class Episode(val title: String, val file: File)
-    private val sharedUrl = "https://www.dropbox.com/scl/fi/40d0hlu9acm78xeg1t1p2/al3awadi-qasas-anbiya.zip?rlkey=9z2efozydvmlig7rpvknv6x8u&dl=1"
+    private val batchUrls = (1..3).map { "https://github.com/algaberahmad93-oss/CLOUD-AUTO/releases/download/qisas-library-v1/batch-$it.zip" }
     private val officialTitles = listOf(
         "قصة آدم عليه السلام", "قصة إدريس ونوح عليهما السلام", "قصة إبراهيم عليه السلام",
         "قصة الخضر عليه السلام", "قصة أيوب عليه السلام", "قصة داوود عليه السلام",
@@ -48,7 +48,7 @@ class MainActivity : Activity() {
     private var controller: MediaController? = null
     private var episodes = mutableListOf<Episode>()
     private var currentIndex = 0
-    private var downloadId = -1L
+    private var downloadId = -1L\n    private val batchDownloadIds = LongArray(3) { -1L }\n    private val batchButtons = mutableListOf<TextView>()
     private var polling = false
     private var extracting = false
     private lateinit var titleView: TextView
@@ -95,7 +95,7 @@ class MainActivity : Activity() {
         override fun onReceive(context: Context?, intent: Intent?) {
             if (intent?.action != DownloadManager.ACTION_DOWNLOAD_COMPLETE) return
             val id = intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1L)
-            if (id == downloadId) handleDownloadComplete(id)
+            if (batchDownloadIds.contains(id)) handleDownloadComplete(id)
         }
     }
 
@@ -133,13 +133,13 @@ class MainActivity : Activity() {
         playbackMode = prefs.getInt("playback_mode", 0).coerceIn(0, 2)
         completedCount = prefs.getInt("completed_count", 0)
         listenedSeconds = prefs.getLong("listened_seconds", 0L)
-        downloadId = prefs.getLong("download_id", -1L)
+        downloadId = -1L\n        for (i in 0..2) batchDownloadIds[i] = prefs.getLong("batch_download_$i", -1L)
         registerReceiver(completeReceiver, IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE))
         buildInterface()
         refreshEpisodes()
         connectPlayback()
         handler.post(progressTask)
-        if (downloadId > 0) updateDownloadProgress()
+        if (batchDownloadIds.any { it > 0 }) updateDownloadProgress()
     }
 
     private fun buildInterface() {
@@ -156,12 +156,12 @@ class MainActivity : Activity() {
         brand.addView(label("مكتبة نبيل العوضي الصوتية", 11f, MUTED))
         header.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
         downloadButton = TextView(this).apply {
-            text = "⬇ تنزيل المكتبة"
+            text = "⬇ الدفعة 1"
             textSize = 13f; gravity = Gravity.CENTER
             setTextColor(Color.rgb(14, 39, 30))
             setPadding(15.dp(), 10.dp(), 15.dp(), 10.dp())
             background = rounded(accentColor, 22, Color.rgb(245, 220, 163))
-            setOnClickListener { startLibraryDownload() }
+            setOnClickListener { startBatchDownload(0) }
         }
         header.addView(downloadButton)
         root.addView(header, LinearLayout.LayoutParams(-1, -2))
@@ -249,105 +249,101 @@ class MainActivity : Activity() {
         setContentView(root)
     }
 
-    private fun startLibraryDownload() {
-        if (episodes.isNotEmpty()) {
-            statusView.text = "المكتبة جاهزة ومحفوظة على الجهاز؛ تعمل دون إنترنت."
-            return
-        }
-        zipDir.mkdirs()
-        audioDir.parentFile?.mkdirs()
+    private fun startBatchDownload(batch: Int) {
+        if (batch !in 0..2) return
+        val already = audioDir.listFiles()?.any { it.isFile && it.extension.equals("mp3", true) && batchFileMatches(it.name, batch) } == true
+        if (already) { statusView.text = "الدفعة ${batch+1} موجودة على الجهاز وتعمل دون إنترنت."; return }
+        if (batchDownloadIds[batch] > 0) { statusView.text = "تنزيل الدفعة ${batch+1} جارٍ بالفعل."; return }
+        zipDir.mkdirs(); audioDir.mkdirs()
         val free = android.os.StatFs((getExternalFilesDir(null) ?: filesDir).absolutePath).availableBytes
-        if (free < 1100L * 1024L * 1024L) {
-            statusView.text = "المساحة المتاحة قليلة. وفر نحو 1.1 جيجابايت ثم أعد المحاولة."
-            return
-        }
+        if (free < 180L * 1024L * 1024L) { statusView.text = "المساحة المتاحة قليلة. وفر مساحة ثم أعد المحاولة."; return }
         try {
-            val request = DownloadManager.Request(Uri.parse(sharedUrl))
-                .setTitle("قصص الأنبياء - تنزيل المكتبة")
-                .setDescription("تنزيل التسجيلات الصوتية كاملة")
-                .setMimeType("application/zip")
-                .setAllowedOverMetered(true)
-                .setAllowedOverRoaming(false)
-                .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE)
-                .setDestinationUri(Uri.fromFile(zipFile))
+            val target = File(zipDir, "batch-${batch+1}.zip")
+            val request = DownloadManager.Request(Uri.parse(batchUrls[batch]))
+                .setTitle("قصص الأنبياء - الدفعة ${batch+1}")
+                .setDescription("تنزيل اختياري لقصص الأنبياء")
+                .setMimeType("application/zip").setAllowedOverMetered(true)
+                .setAllowedOverRoaming(false).setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE)
+                .setDestinationUri(Uri.fromFile(target))
             val manager = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
-            downloadId = manager.enqueue(request)
-            getSharedPreferences("qisas", MODE_PRIVATE).edit().putLong("download_id", downloadId).apply()
-            statusView.text = "بدأ تنزيل المكتبة... يمكنك ترك التطبيق مفتوحاً."
-            downloadButton.text = "جاري التنزيل"
+            val id = manager.enqueue(request)
+            batchDownloadIds[batch] = id
+            getSharedPreferences("qisas", MODE_PRIVATE).edit().putLong("batch_download_$batch", id).apply()
+            batchButtons[batch].text = "جارٍ تنزيل ${batch+1}"
+            statusView.text = "بدأ تنزيل الدفعة ${batch+1}. بقية المكتبة متاحة دون انتظار."
             progressBar.progress = 0
-            polling = true
-        } catch (e: Exception) {
-            statusView.text = "تعذر بدء التنزيل: تحقق من اتصال الإنترنت."
-        }
+        } catch (e: Exception) { statusView.text = "تعذر بدء تنزيل الدفعة. تحقق من الإنترنت." }
+    }
+
+    private fun batchFileMatches(name: String, batch: Int): Boolean {
+        val n = Regex("\\d+").find(name)?.value?.toIntOrNull() ?: return false
+        return when(batch) { 0 -> n in 1..7; 1 -> n in 8..13; else -> n in 14..19 }
     }
 
     private fun updateDownloadProgress() {
-        if (downloadId <= 0 || episodes.isNotEmpty()) return
         val manager = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
-        val cursor = manager.query(DownloadManager.Query().setFilterById(downloadId)) ?: return
-        cursor.use {
-            if (!it.moveToFirst()) return
-            val status = it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
-            val downloaded = it.getLong(it.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR))
-            val total = it.getLong(it.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES))
-            if (total > 0) {
-                val pct = ((downloaded * 100L) / total).toInt().coerceIn(0, 100)
-                progressBar.progress = pct
-                statusView.text = "تنزيل المكتبة الصوتية: $pct%  •  ${formatMb(downloaded)} / ${formatMb(total)}"
-            } else if (status == DownloadManager.STATUS_RUNNING) statusView.text = "جارٍ الاتصال بمصدر التسجيلات..."
-            if (status == DownloadManager.STATUS_SUCCESSFUL && !extracting && zipFile.exists()) {
-                handler.post { handleDownloadComplete(downloadId) }
-            }
-            if (status == DownloadManager.STATUS_FAILED) {
-                val reason = it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON))
-                statusView.text = "فشل التنزيل (رمز $reason). اضغط تنزيل المكتبة للمحاولة مجدداً."
-                downloadButton.text = "إعادة التنزيل"
-                downloadId = -1L
-                getSharedPreferences("qisas", MODE_PRIVATE).edit().remove("download_id").apply()
+        for (batch in 0..2) {
+            val id = batchDownloadIds[batch]
+            if (id <= 0) continue
+            val cursor = manager.query(DownloadManager.Query().setFilterById(id)) ?: continue
+            cursor.use {
+                if (!it.moveToFirst()) return@use
+                val status = it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
+                val downloaded = it.getLong(it.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR))
+                val total = it.getLong(it.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES))
+                if (total > 0) {
+                    val pct = ((downloaded * 100L) / total).toInt().coerceIn(0, 100)
+                    progressBar.progress = pct
+                    statusView.text = "الدفعة ${batch+1}: $pct% • ${formatMb(downloaded)} / ${formatMb(total)}"
+                }
+                if (status == DownloadManager.STATUS_SUCCESSFUL) handler.post { handleDownloadComplete(id) }
+                if (status == DownloadManager.STATUS_FAILED) {
+                    val reason = it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON))
+                    statusView.text = "فشل تنزيل الدفعة ${batch+1} (رمز $reason). أعد المحاولة."
+                    batchButtons[batch].text = "إعادة الدفعة ${batch+1}"
+                    batchDownloadIds[batch] = -1L
+                    getSharedPreferences("qisas", MODE_PRIVATE).edit().remove("batch_download_$batch").apply()
+                }
             }
         }
     }
 
     private fun handleDownloadComplete(id: Long) {
+        val batch = batchDownloadIds.indexOf(id)
+        if (batch !in 0..2 || extracting) return
+        val zip = File(zipDir, "batch-${batch+1}.zip")
+        if (!zip.exists()) return
         val manager = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
         val c = manager.query(DownloadManager.Query().setFilterById(id)) ?: return
         var success = false
         c.use { if (it.moveToFirst()) success = it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS)) == DownloadManager.STATUS_SUCCESSFUL }
-        if (!success || extracting) {
-            if (!success) {
-                statusView.text = "لم يكتمل التنزيل. تحقق من الإنترنت ثم أعد المحاولة."
-                downloadButton.text = "إعادة التنزيل"
-            }
-            return
-        }
+        if (!success) return
         extracting = true
-        statusView.text = "اكتمل التنزيل. جارٍ تجهيز ملفات الصوت..."
-        progressBar.progress = 100
+        statusView.text = "اكتمل تنزيل الدفعة ${batch+1}. جارٍ تجهيز القصص..."
         worker.execute {
             try {
-                extractMp3Files()
+                extractMp3Files(zip, batch)
                 handler.post {
+                    extracting = false
                     refreshEpisodes()
-                    downloadButton.text = "المكتبة محفوظة"
-                    statusView.text = "اكتمل تجهيز ${episodes.size} قصة. يمكنك الاستماع دون إنترنت."
-                    getSharedPreferences("qisas", MODE_PRIVATE).edit().remove("download_id").apply()
-                    downloadId = -1L
+                    batchButtons[batch].text = "الدفعة ${batch+1} ✓"
+                    statusView.text = "تم تجهيز الدفعة ${batch+1}. يمكنك الاستماع إليها دون إنترنت."
+                    getSharedPreferences("qisas", MODE_PRIVATE).edit().remove("batch_download_$batch").apply()
+                    batchDownloadIds[batch] = -1L
                 }
             } catch (e: Exception) {
                 handler.post {
                     extracting = false
-                    statusView.text = "تعذر فك ضغط المكتبة. أعد التنزيل بعد التأكد من المساحة."
-                    downloadButton.text = "إعادة المحاولة"
+                    statusView.text = "تعذر فك ضغط الدفعة ${batch+1}. أعد تنزيلها."
+                    batchButtons[batch].text = "إعادة الدفعة ${batch+1}"
                 }
             }
         }
     }
 
-    private fun extractMp3Files() {
-        val temp = File(audioDir.parentFile, "QisasAudio_tmp")
-        temp.deleteRecursively()
-        temp.mkdirs()
+    private fun extractMp3Files(zipFile: File, batch: Int) {
+        val temp = File(audioDir.parentFile, "QisasAudio_tmp_${batch+1}")
+        temp.deleteRecursively(); temp.mkdirs()
         var count = 0
         ZipInputStream(BufferedInputStream(FileInputStream(zipFile))).use { zis ->
             val buffer = ByteArray(64 * 1024)
@@ -356,27 +352,18 @@ class MainActivity : Activity() {
                 if (!entry.isDirectory && entry.name.lowercase(Locale.ROOT).endsWith(".mp3")) {
                     val base = entry.name.substringAfterLast('/').substringAfterLast('\\')
                     if (base.isNotBlank()) {
-                        var out = File(temp, base)
-                        var suffix = 2
-                        while (out.exists()) { out = File(temp, "${base.substringBeforeLast('.')}_$suffix.mp3"); suffix++ }
-                        FileOutputStream(out).use { fos ->
-                            while (true) { val n = zis.read(buffer); if (n <= 0) break; fos.write(buffer, 0, n) }
-                        }
+                        val out = File(temp, base)
+                        FileOutputStream(out).use { fos -> while (true) { val n = zis.read(buffer); if (n <= 0) break; fos.write(buffer, 0, n) } }
                         count++
                     }
                 }
-                zis.closeEntry()
-                entry = zis.nextEntry
+                zis.closeEntry(); entry = zis.nextEntry
             }
         }
-        if (count == 0) throw IOException("No MP3 files found")
-        audioDir.deleteRecursively()
-        if (!temp.renameTo(audioDir)) {
-            audioDir.mkdirs()
-            temp.listFiles()?.forEach { it.copyTo(File(audioDir, it.name), overwrite = true) }
-            temp.deleteRecursively()
-        }
-        zipFile.delete()
+        if (count == 0) throw IOException("No MP3 files in batch")
+        audioDir.mkdirs()
+        temp.listFiles()?.forEach { src -> src.copyTo(File(audioDir, src.name), overwrite = true) }
+        temp.deleteRecursively(); zipFile.delete()
     }
 
     private fun refreshEpisodes() {
@@ -407,7 +394,7 @@ class MainActivity : Activity() {
         } else {
             numberView.text = "مكتبة صوتية كاملة"
             titleView.text = "قصص الأنبياء"
-            if (downloadId <= 0) statusView.text = "اضغط تنزيل المكتبة لتحميل القصص وحفظها دون إنترنت"
+            statusView.text = "اختر أي دفعة لتنزيلها اختيارياً؛ يمكنك استخدام التطبيق الآن."
         }
     }
 
