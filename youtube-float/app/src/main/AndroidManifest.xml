@@ -4,14 +4,14 @@
     <application
         android:allowBackup="false"
         android:usesCleartextTraffic="false"
-        android:label="YT Float"
+        android:label="SMART YOUTUBE"
         android:icon="@drawable/ic_launcher"
         android:theme="@android:style/Theme.Material.Light.NoActionBar"
         android:hardwareAccelerated="true">
         <activity
             android:name=".MainActivity"
             android:configChanges="orientation|screenSize|keyboardHidden"
-            android:screenOrientation="unspecified"
+            android:screenOrientation="landscape"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
