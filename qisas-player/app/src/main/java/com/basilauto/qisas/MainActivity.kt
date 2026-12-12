@@ -77,9 +77,9 @@ class MainActivity : Activity() {
         val source = item.source.trim()
         if (source.startsWith("القرآن الكريم")) {
             val verseInfo = source.substringAfter("•", "").trim()
-            return "📗\\nقرآن"
+            return "📗 قرآن"
         }
-        return if (item.isHadith) "📖\\nحديث" else "🤲\\nدعاء"
+        return if (item.isHadith) "📖 حديث" else "🤲 دعاء"
     }
     private val faithItems = mutableListOf<FaithItem>()
     private val faithOrder = mutableListOf<Int>()
