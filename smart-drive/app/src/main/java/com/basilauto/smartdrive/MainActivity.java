@@ -10,6 +10,9 @@ import android.content.pm.ApplicationInfo;
 import android.media.MediaPlayer;
 import android.net.Uri;
 import android.graphics.Color;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.location.Location;
@@ -148,27 +151,56 @@ public class MainActivity extends Activity implements LocationListener {
     private LinearLayout card(String heading, String value, String note) {
         LinearLayout c = column(); c.setGravity(Gravity.CENTER);
         c.setPadding(dp(10), dp(8), dp(10), dp(8));
-        c.setBackground(shape(PANEL, Color.rgb(38,55,78), 18));
-        TextView h = text(heading, 14, GOLD, true);
-        TextView v = text(value, 23, Color.WHITE, true);
+        c.setBackground(shape(PANEL, Color.rgb(52,76,105), 20));
+        TextView icon = text(value, 31, GOLD, true);
+        icon.setBackground(shape(Color.rgb(25,43,66), Color.rgb(68,94,126), 50));
+        LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(dp(62), dp(62));
+        ip.bottomMargin = dp(7); c.addView(icon, ip);
+        TextView h = text(heading, 15, Color.WHITE, true);
         TextView n = text(note, 11, MUTED, false);
-        c.addView(h); c.addView(v); c.addView(n);
+        c.addView(h); c.addView(n);
         return c;
+    }
+
+    private class SpeedGauge extends View {
+        private final Paint paint = new Paint(3);
+        SpeedGauge(Context context) { super(context); setLayerType(View.LAYER_TYPE_SOFTWARE, null); }
+        @Override protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);
+            float cx=getWidth()/2f, cy=getHeight()/2f, radius=Math.min(getWidth(),getHeight())*.36f;
+            paint.setStyle(Paint.Style.STROKE); paint.setStrokeWidth(dp(13)); paint.setStrokeCap(Paint.Cap.ROUND);
+            paint.setColor(Color.rgb(40,58,80));
+            RectF arc=new RectF(cx-radius,cy-radius,cx+radius,cy+radius);
+            canvas.drawArc(arc,135,270,false,paint);
+            paint.setColor(GOLD); canvas.drawArc(arc,135,195,false,paint);
+            paint.setStyle(Paint.Style.FILL); paint.setColor(Color.WHITE); paint.setTextAlign(Paint.Align.CENTER);
+            paint.setTypeface(Typeface.create(Typeface.DEFAULT,Typeface.BOLD));
+            paint.setTextSize(dp(31)); canvas.drawText(speedValue==null?"—":speedValue.getText().toString().replace(" km/h",""),cx,cy+dp(3),paint);
+            paint.setColor(MUTED); paint.setTextSize(dp(12)); canvas.drawText("KM/H",cx,cy+dp(26),paint);
+            paint.setColor(GOLD); paint.setTextSize(dp(12)); canvas.drawText("GPS SPEED",cx,cy+radius+dp(22),paint);
+        }
     }
 
     private void showHome() {
         content.removeAllViews();
         LinearLayout row1 = row(); row1.setGravity(Gravity.CENTER);
-        LinearLayout speed = card("السرعة الحالية", "—", "بانتظار إشارة GPS");
-        speedValue = (TextView)speed.getChildAt(1); speedHint = (TextView)speed.getChildAt(2);
-        LinearLayout weather = card("الطقس", "—", "يتطلب اتصال الإنترنت والموقع");
-        LinearLayout prayer = card("الصلاة القادمة", "—", "سيتم جلب المواقيت حسب الموقع");
-        addWeighted(row1, speed, 1); addWeighted(row1, weather, 1); addWeighted(row1, prayer, 1);
+        LinearLayout speed = column(); speed.setGravity(Gravity.CENTER);
+        speed.setBackground(shape(PANEL, Color.rgb(52,76,105), 22));
+        TextView speedTitle = text("عداد السرعة", 15, GOLD, true);
+        speed.addView(speedTitle, new LinearLayout.LayoutParams(-1, dp(30)));
+        speedValue = text("—", 1, Color.WHITE, true);
+        speedHint = text("بانتظار إشارة GPS", 11, MUTED, false);
+        SpeedGauge gauge = new SpeedGauge(this);
+        speed.addView(gauge, new LinearLayout.LayoutParams(-1, 0, 1));
+        speed.addView(speedHint, new LinearLayout.LayoutParams(-1, dp(24)));
+        LinearLayout weather = card("الطقس", "☀", "المعلومات المباشرة");
+        LinearLayout prayer = card("الصلاة القادمة", "☾", "المواقيت حسب الموقع");
+        addWeighted(row1, speed, 2); addWeighted(row1, weather, 1); addWeighted(row1, prayer, 1);
         content.addView(row1, new LinearLayout.LayoutParams(-1, 0, 1));
         LinearLayout row2 = row(); row2.setGravity(Gravity.CENTER);
         LinearLayout audio = card("الصوتيات", "♫", "مشغل ملفات الجهاز");
-        LinearLayout apps = card("التطبيقات", "▦", "اختصارات التطبيقات المثبتة");
-        LinearLayout settings = card("التخصيص", "⚙", "الألوان والخلفية والتحكم");
+        LinearLayout apps = card("التطبيقات", "▦", "التطبيقات المثبتة");
+        LinearLayout settings = card("الإعدادات", "⚙", "المظهر والتحكم");
         addWeighted(row2, audio, 1); addWeighted(row2, apps, 1); addWeighted(row2, settings, 1);
         content.addView(row2, new LinearLayout.LayoutParams(-1, 0, 1));
         Button start = action("افتح لوحة القيادة", () -> { currentPage = "drive"; render(); });
@@ -313,8 +345,9 @@ public class MainActivity extends Activity implements LocationListener {
     }
 
     @Override public void onLocationChanged(Location location) {
-        if (speedValue != null) speedValue.setText(String.format(Locale.getDefault(), "%.0f", location.getSpeed() * 3.6f) + " km/h");
+        if (speedValue != null) speedValue.setText(String.format(Locale.getDefault(), "%.0f", location.getSpeed() * 3.6f));
         if (speedHint != null) speedHint.setText("سرعة GPS فعلية");
+        if (content != null && "home".equals(currentPage)) content.invalidate();
     }
     @Override public void onStatusChanged(String provider, int status, Bundle extras) { }
     @Override public void onProviderEnabled(String provider) { }
