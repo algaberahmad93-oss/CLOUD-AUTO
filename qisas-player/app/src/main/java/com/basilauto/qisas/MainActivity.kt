@@ -71,20 +71,22 @@ class MainActivity : Activity() {
     private var faithContentIndex = -1
     private var faithOrder = mutableListOf<Int>()
     private var faithOrderPosition = 0
-    private val faithContents = listOf(
-        FaithContent(false, "رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ", "القرآن الكريم • سورة البقرة: 201"),
-        FaithContent(false, "رَبَّنَا لَا تُزِغْ قُلُوبَنَا بَعْدَ إِذْ هَدَيْتَنَا وَهَبْ لَنَا مِنْ لَدُنْكَ رَحْمَةً إِنَّكَ أَنْتَ الْوَهَّابُ", "القرآن الكريم • سورة آل عمران: 8"),
-        FaithContent(false, "رَبَّنَا إِنَّنَا آمَنَّا فَاغْفِرْ لَنَا ذُنُوبَنَا وَقِنَا عَذَابَ النَّارِ", "القرآن الكريم • سورة آل عمران: 16"),
-        FaithContent(false, "رَبَّنَا أَفْرِغْ عَلَيْنَا صَبْرًا وَثَبِّتْ أَقْدَامَنَا وَانْصُرْنَا عَلَى الْقَوْمِ الْكَافِرِينَ", "القرآن الكريم • سورة البقرة: 250"),
-        FaithContent(false, "رَبَّنَا هَبْ لَنَا مِنْ أَزْوَاجِنَا وَذُرِّيَّاتِنَا قُرَّةَ أَعْيُنٍ وَاجْعَلْنَا لِلْمُتَّقِينَ إِمَامًا", "القرآن الكريم • سورة الفرقان: 74"),
-        FaithContent(false, "رَبَّنَا ظَلَمْنَا أَنْفُسَنَا وَإِنْ لَمْ تَغْفِرْ لَنَا وَتَرْحَمْنَا لَنَكُونَنَّ مِنَ الْخَاسِرِينَ", "القرآن الكريم • سورة الأعراف: 23"),
-        FaithContent(false, "اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنَ الْهَمِّ وَالْحَزَنِ، وَالْعَجْزِ وَالْكَسَلِ، وَالْجُبْنِ وَالْبُخْلِ، وَضَلَعِ الدَّيْنِ وَغَلَبَةِ الرِّجَالِ", "حصن المسلم • دعاء الهم والحزن • صحيح البخاري: 6369"),
-        FaithContent(false, "لَا إِلَهَ إِلَّا اللَّهُ الْعَظِيمُ الْحَلِيمُ، لَا إِلَهَ إِلَّا اللَّهُ رَبُّ الْعَرْشِ الْعَظِيمِ", "حصن المسلم • دعاء الكرب • صحيح البخاري: 6345"),
-        FaithContent(true, "إِنَّمَا الْأَعْمَالُ بِالنِّيَّاتِ، وَإِنَّمَا لِكُلِّ امْرِئٍ مَا نَوَى", "صحيح البخاري • كتاب بدء الوحي • حديث 1"),
-        FaithContent(true, "لَا يُؤْمِنُ أَحَدُكُمْ حَتَّى يُحِبَّ لِأَخِيهِ مَا يُحِبُّ لِنَفْسِهِ", "صحيح البخاري • كتاب الإيمان • حديث 13"),
-        FaithContent(true, "مَنْ كَانَ يُؤْمِنُ بِاللَّهِ وَالْيَوْمِ الْآخِرِ فَلْيَقُلْ خَيْرًا أَوْ لِيَصْمُتْ", "صحيح البخاري • كتاب الأدب • حديث 6018"),
-        FaithContent(true, "الْمُسْلِمُ مَنْ سَلِمَ الْمُسْلِمُونَ مِنْ لِسَانِهِ وَيَدِهِ", "صحيح البخاري • كتاب الإيمان • حديث 10")
-    )
+    private val faithContents = mutableListOf<FaithContent>()
+
+    private fun loadFaithContents() {
+        faithContents.clear()
+        assets.open("faith_contents.json").bufferedReader(Charsets.UTF_8).use { reader ->
+            val data = org.json.JSONArray(reader.readText())
+            for (i in 0 until data.length()) {
+                val item = data.getJSONObject(i)
+                faithContents.add(FaithContent(
+                    item.getBoolean("isHadith"),
+                    item.getString("text"),
+                    item.getString("source")
+                ))
+            }
+        }
+    }
 
     private fun showNextFaithContent() {
         if (faithContents.isEmpty()) return
@@ -161,6 +163,7 @@ class MainActivity : Activity() {
         val prefs = getSharedPreferences("qisas", MODE_PRIVATE)
         downloadId = prefs.getLong("download_id", -1L)
         registerReceiver(completeReceiver, IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE))
+        loadFaithContents()
         buildInterface()
         refreshEpisodes()
         connectPlayback()
