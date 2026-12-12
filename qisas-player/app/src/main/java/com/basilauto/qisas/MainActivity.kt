@@ -281,7 +281,8 @@ class MainActivity : Activity() {
             }
             elevation = 5.dp().toFloat()
         }
-        discView = disc\n        albumStage.addView(disc, FrameLayout.LayoutParams(76.dp(), 76.dp(), Gravity.CENTER))
+        discView = disc
+        albumStage.addView(disc, FrameLayout.LayoutParams(76.dp(), 76.dp(), Gravity.CENTER))
         val equalizer = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
@@ -395,7 +396,7 @@ class MainActivity : Activity() {
             setTextColor(GOLD)
             isChecked = duaPrefs.getBoolean("dua_display_enabled", true)
         }
-        contentKindView = label("🤲\\nدعاء", 13f, GOLD, true).apply {
+        contentKindView = label("🤲\nدعاء", 13f, GOLD, true).apply {
             gravity = Gravity.CENTER
             textAlignment = View.TEXT_ALIGNMENT_CENTER
             setPadding(4.dp(), 4.dp(), 4.dp(), 4.dp())
@@ -997,7 +998,8 @@ class MainActivity : Activity() {
         handler.removeCallbacks(duaRotationTask)
         handler.removeCallbacks(prayerCountdownTask)
         try { unregisterReceiver(completeReceiver) } catch (_: Exception) {}
-        setPlayerMotion(false)\n        equalizerAnimations.forEach { it.cancel() }\n        discPulse?.cancel()\n        controller?.release(); controller = null; controllerFuture = null
+        setPlayerMotion(false)
+        equalizerAnimations.forEach { it.cancel() }\n        discPulse?.cancel()\n        controller?.release(); controller = null; controllerFuture = null
         worker.shutdown()
         super.onDestroy()
     }
