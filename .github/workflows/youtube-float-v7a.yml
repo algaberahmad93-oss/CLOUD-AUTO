@@ -30,7 +30,7 @@ jobs:
           gradle-version: '8.7'
       - name: Build APK
         run: |
-          gradle -p youtube-float assembleDebug
+          gradle -p youtube-float clean assembleDebug
           mkdir -p youtube-float/dist
           cp youtube-float/app/build/outputs/apk/debug/app-debug.apk youtube-float/dist/SMART-YOUTUBE.apk
       - name: Upload APK
