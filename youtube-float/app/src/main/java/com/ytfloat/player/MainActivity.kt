@@ -107,7 +107,7 @@ class MainActivity : Activity() {
         }
         frame.addView(web, FrameLayout.LayoutParams(-1, -1))
         val floatButton = Button(this).apply {
-            text = "مشغّل عائم"
+            text = "فتح YouTube كنافذة عائمة"
             textSize = 13f
             setTextColor(Color.WHITE)
             setBackgroundColor(Color.rgb(210, 0, 35))
@@ -144,7 +144,7 @@ class MainActivity : Activity() {
             return
         }
         startService(Intent(this, FloatingPlayerService::class.java).putExtra("url", current))
-        Toast.makeText(this, "تم فتح المشغل العائم", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, "YouTube يعمل الآن داخل نافذة عائمة", Toast.LENGTH_SHORT).show()
     }
 
     override fun onBackPressed() {
