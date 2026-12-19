@@ -765,7 +765,6 @@ class MainActivity : Activity() {
         p.play()
         getSharedPreferences("qisas", MODE_PRIVATE).edit().putString("last_episode", ep.file.name).apply()
         statusView.text = "يعمل الآن • استمع وتدبّر"
-        refreshTileSelection()
     }
 
     private fun seekBy(deltaMs: Long) {
