@@ -675,30 +675,6 @@ class MainActivity : Activity() {
         val audioFiles = (audioDir.listFiles()?.filter { it.isFile && it.extension.equals("mp3", true) } ?: emptyList())
             .sortedWith(compareBy<File> { it.name.filter(Char::isDigit).toIntOrNull() ?: Int.MAX_VALUE }.thenBy { it.name.lowercase(Locale.ROOT) })
         episodes = audioFiles.mapIndexed { index, file -> Episode(titleForFile(file, index), file) }.toMutableList()
-        list.removeAllViews()
-        episodes.forEachIndexed { index, ep ->
-            val tile = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
-                setPadding(10.dp(), 7.dp(), 10.dp(), 7.dp())
-                background = rounded(if (index == currentIndex) Color.rgb(44, 83, 62) else Color.rgb(14, 43, 35), 13, if (index == currentIndex) GOLD else Color.rgb(39, 75, 61))
-                isFocusable = true
-                isClickable = true
-                setOnFocusChangeListener { v, focused ->
-                    v.background = GradientDrawable().apply {
-                        setColor(if (focused || index == currentIndex) Color.rgb(44, 83, 62) else Color.rgb(14, 43, 35))
-                        cornerRadius = 13.dp().toFloat()
-                        setStroke(if (focused) 3.dp() else 1.dp(), if (focused) GOLD else if (index == currentIndex) GOLD else Color.rgb(39, 75, 61))
-                    }
-                    v.scaleX = if (focused) 1.08f else 1f
-                    v.scaleY = if (focused) 1.08f else 1f
-                    v.elevation = if (focused) 12.dp().toFloat() else 2.dp().toFloat()
-                }
-                setOnClickListener { playEpisode(index) }
-            }
-            tile.addView(label("♫", 18f, GOLD, true).apply { gravity = Gravity.CENTER })
-            tile.addView(label(ep.title, 11f, Color.WHITE, true).apply { gravity = Gravity.CENTER; maxLines = 2 })
-            list.addView(tile, LinearLayout.LayoutParams(190.dp(), 82.dp()).apply { marginStart = 8.dp(); marginEnd = 8.dp() })
-        }
         if (episodes.isNotEmpty()) {
             numberView.text = "${episodes.size} تسجيلاً صوتياً"
             titleView.text = "اختر القصة التي تريد سماعها"
@@ -806,13 +782,6 @@ class MainActivity : Activity() {
             .putString("last_episode", episodes[currentIndex].file.name)
             .apply()
         lastPositionSaveAt = System.currentTimeMillis()
-    }
-
-    private fun refreshTileSelection() {
-        for (i in 0 until list.childCount) {
-            val tile = list.getChildAt(i)
-            tile.background = rounded(if (i == currentIndex) Color.rgb(44, 83, 62) else Color.rgb(14, 43, 35), 13, if (i == currentIndex) GOLD else Color.rgb(39, 75, 61))
-        }
     }
 
     private fun showEpisode() {
