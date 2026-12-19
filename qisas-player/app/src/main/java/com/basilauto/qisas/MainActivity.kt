@@ -230,15 +230,15 @@ class MainActivity : Activity() {
         val infoColumn = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL; setPadding(2.dp(), 4.dp(), 2.dp(), 4.dp()) }
         locationInfo = label("هولولا\nالطقس: جارٍ التحديث...\nمواقيت الصلاة\nالفجر   --:--\nالظهر   --:--\nالعصر   --:--\nالمغرب   --:--\nالعشاء   --:--", 12.5f, Color.WHITE)
         locationInfo.gravity = Gravity.CENTER
-        locationInfo.setPadding(10.dp(), 9.dp(), 10.dp(), 9.dp())
+        locationInfo.setPadding(0, 0, 0, 0)
         locationInfo.setLineSpacing(4.dp().toFloat(), 1.05f)
-        locationInfo.background = rounded(Color.rgb(13, 45, 36), 16, Color.rgb(111, 139, 103))
+        locationInfo.background = null
         infoColumn.addView(locationInfo, LinearLayout.LayoutParams(-1, -2))
         countdownInfo = label("الصلاة القادمة\nجارٍ الحساب...  •  --:--:--", 13f, GOLD, true).apply {
             gravity = Gravity.CENTER
-            setPadding(8.dp(), 8.dp(), 8.dp(), 8.dp())
+            setPadding(0, 0, 0, 0)
             setLineSpacing(3.dp().toFloat(), 1f)
-            background = rounded(Color.rgb(24, 57, 44), 14, GOLD)
+            background = null
         }
         infoColumn.addView(countdownInfo, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 7.dp() })
         main.addView(infoColumn, LinearLayout.LayoutParams(0, -2, 0.90f))
@@ -265,7 +265,6 @@ class MainActivity : Activity() {
         titleView = label("أهلاً بك في قصص الأنبياء", 22f, Color.WHITE, true).apply { gravity = Gravity.CENTER; setPadding(0, 5.dp(), 0, 3.dp()) }
         card.addView(numberView, LinearLayout.LayoutParams(-1, -2))
         card.addView(titleView, LinearLayout.LayoutParams(-1, -2))
-        card.addView(label("اختر قصة من القائمة للاستماع", 11f, MUTED).apply { gravity = Gravity.CENTER })
         seekBar = SeekBar(this).apply {
             progressTintList = android.content.res.ColorStateList.valueOf(GOLD)
             thumbTintList = android.content.res.ColorStateList.valueOf(Color.rgb(246, 220, 160))
@@ -303,20 +302,6 @@ class MainActivity : Activity() {
         card.addView(controls)
         main.addView(card, LinearLayout.LayoutParams(0, -1, 1.55f))
         root.addView(main, LinearLayout.LayoutParams(-1, 0, 1f))
-
-        val listHeader = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(12.dp(), 7.dp(), 12.dp(), 7.dp())
-            background = rounded(Color.rgb(17, 49, 39), 13, Color.rgb(105, 132, 96))
-        }
-        listHeader.addView(label("♫  مكتبة القصص الصوتية", 14f, GOLD, true), LinearLayout.LayoutParams(0, -2, 1f))
-        listHeader.addView(label("اسحب لاستعراض الحلقات", 9.5f, MUTED))
-        root.addView(listHeader)
-        val horizontal = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = true; setFillViewport(false) }
-        list = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
-        horizontal.addView(list)
-        root.addView(horizontal, LinearLayout.LayoutParams(-1, 76.dp()))
 
         val duaFooter = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
