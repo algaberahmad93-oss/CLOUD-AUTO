@@ -226,7 +226,8 @@ class MainActivity : Activity() {
         root.addView(View(this).apply { setBackgroundColor(Color.rgb(42, 79, 65)) },
             LinearLayout.LayoutParams(-1, 1.dp()).apply { topMargin = 3.dp(); bottomMargin = 8.dp() })
 
-        val main = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        val portraitMode = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT
+        val main = LinearLayout(this).apply { orientation = if (portraitMode) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
         val infoColumn = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL; setPadding(2.dp(), 4.dp(), 2.dp(), 4.dp()) }
         locationInfo = label("هولولا\nالطقس: جارٍ التحديث...\nمواقيت الصلاة\nالفجر   --:--\nالظهر   --:--\nالعصر   --:--\nالمغرب   --:--\nالعشاء   --:--", 12.5f, Color.WHITE)
         locationInfo.gravity = Gravity.CENTER
@@ -241,7 +242,7 @@ class MainActivity : Activity() {
             background = null
         }
         infoColumn.addView(countdownInfo, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 7.dp() })
-        main.addView(infoColumn, LinearLayout.LayoutParams(0, -2, 0.90f))
+        main.addView(infoColumn, if (portraitMode) LinearLayout.LayoutParams(-1, 0, 0.75f) else LinearLayout.LayoutParams(0, -2, 0.90f))
         val art = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER }
         art.addView(TextView(this).apply {
             text = "۞"; textSize = 78f; gravity = Gravity.CENTER; setTextColor(GOLD)
@@ -253,7 +254,7 @@ class MainActivity : Activity() {
             elevation = 10.dp().toFloat()
         }, LinearLayout.LayoutParams(172.dp(), 172.dp()))
         art.addView(label("حكايات وعِبر", 14f, GOLD, true).apply { gravity = Gravity.CENTER; setPadding(0, 8.dp(), 0, 0) })
-        main.addView(art, LinearLayout.LayoutParams(0, -1, 0.55f))
+        main.addView(art, if (portraitMode) LinearLayout.LayoutParams(-1, 0, 0.55f) else LinearLayout.LayoutParams(0, -1, 0.55f))
 
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
@@ -300,7 +301,7 @@ class MainActivity : Activity() {
         controls.addView(space(7))
         controls.addView(roundControl("⏭", 44, false) { playEpisode(currentIndex + 1, false) })
         card.addView(controls)
-        main.addView(card, LinearLayout.LayoutParams(0, -1, 1.55f))
+        main.addView(card, if (portraitMode) LinearLayout.LayoutParams(-1, 0, 1.70f) else LinearLayout.LayoutParams(0, -1, 1.55f))
         root.addView(main, LinearLayout.LayoutParams(-1, 0, 1f))
 
         val duaFooter = LinearLayout(this).apply {
