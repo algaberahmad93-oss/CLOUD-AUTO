@@ -228,7 +228,6 @@ class MainActivity : Activity() {
         root.addView(View(this).apply { setBackgroundColor(Color.rgb(42, 79, 65)) },
             LinearLayout.LayoutParams(-1, 1.dp()).apply { topMargin = 3.dp(); bottomMargin = 8.dp() })
 
-        val portraitMode = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT
         val main = LinearLayout(this).apply { orientation = if (portraitMode) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
         val infoColumn = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL; setPadding(2.dp(), 4.dp(), 2.dp(), 4.dp()) }
         locationInfo = label("هولولا\nالطقس: جارٍ التحديث...\nمواقيت الصلاة\nالفجر   --:--\nالظهر   --:--\nالعصر   --:--\nالمغرب   --:--\nالعشاء   --:--", 12.5f, Color.WHITE)
