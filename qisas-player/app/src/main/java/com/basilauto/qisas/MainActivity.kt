@@ -176,27 +176,29 @@ class MainActivity : Activity() {
     }
 
     private fun buildInterface() {
+        val portraitMode = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT
+        val compactPortrait = portraitMode && resources.displayMetrics.widthPixels / resources.displayMetrics.density < 400f
         val root = LinearLayout(this).apply {
             descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
             orientation = LinearLayout.VERTICAL
-            setPadding(22.dp(), 12.dp(), 22.dp(), 10.dp())
+            setPadding(if (portraitMode) 12.dp() else 22.dp(), if (portraitMode) 7.dp() else 12.dp(), if (portraitMode) 12.dp() else 22.dp(), if (portraitMode) 6.dp() else 10.dp())
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
                 intArrayOf(Color.rgb(5, 23, 20), Color.rgb(10, 39, 32), Color.rgb(5, 22, 20)))
         }
         val header = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         val brand = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        brand.addView(label("قصص الأنبياء", 24f, GOLD, true))
-        brand.addView(label("مكتبة نبيل العوضي الصوتية", 11f, MUTED))
+        brand.addView(label("قصص الأنبياء", if (portraitMode) 20f else 24f, GOLD, true))
+        brand.addView(label("مكتبة نبيل العوضي الصوتية", if (portraitMode) 9f else 11f, MUTED))
         header.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
         downloadButton = TextView(this).apply {
             text = "⬇ تنزيل المكتبة"
             isFocusable = true
             textSize = 13f; gravity = Gravity.CENTER
             setTextColor(Color.rgb(14, 39, 30))
-            setPadding(15.dp(), 10.dp(), 15.dp(), 10.dp())
+            setPadding(if (portraitMode) 9.dp() else 15.dp(), if (portraitMode) 7.dp() else 10.dp(), if (portraitMode) 9.dp() else 15.dp(), if (portraitMode) 7.dp() else 10.dp())
             background = rounded(GOLD, 22, Color.rgb(245, 220, 163))
-            minHeight = 58.dp()
+            minHeight = if (portraitMode) 42.dp() else 58.dp()
             isFocusable = true
             isFocusableInTouchMode = true
             contentDescription = "تنزيل مكتبة قصص الأنبياء"
@@ -222,7 +224,7 @@ class MainActivity : Activity() {
         }
         root.addView(progressBar, LinearLayout.LayoutParams(-1, 5.dp()).apply { topMargin = 8.dp() })
         statusView = label("اضغط «تنزيل المكتبة» لتحميل القصص وحفظها للاستماع دون إنترنت", 10f, MUTED)
-        root.addView(statusView, LinearLayout.LayoutParams(-1, 23.dp()))
+        root.addView(statusView, LinearLayout.LayoutParams(-1, if (portraitMode) 18.dp() else 23.dp()))
         root.addView(View(this).apply { setBackgroundColor(Color.rgb(42, 79, 65)) },
             LinearLayout.LayoutParams(-1, 1.dp()).apply { topMargin = 3.dp(); bottomMargin = 8.dp() })
 
@@ -252,18 +254,18 @@ class MainActivity : Activity() {
                 shape = GradientDrawable.OVAL; setStroke(2.dp(), Color.rgb(174, 139, 75))
             }
             elevation = 10.dp().toFloat()
-        }, LinearLayout.LayoutParams(172.dp(), 172.dp()))
-        art.addView(label("حكايات وعِبر", 14f, GOLD, true).apply { gravity = Gravity.CENTER; setPadding(0, 8.dp(), 0, 0) })
+        }, LinearLayout.LayoutParams(if (compactPortrait) 112.dp() else if (portraitMode) 140.dp() else 172.dp(), if (compactPortrait) 112.dp() else if (portraitMode) 140.dp() else 172.dp()))
+        art.addView(label("حكايات وعِبر", if (portraitMode) 11f else 14f, GOLD, true).apply { gravity = Gravity.CENTER; setPadding(0, 8.dp(), 0, 0) })
         main.addView(art, if (portraitMode) LinearLayout.LayoutParams(-1, 0, 0.55f) else LinearLayout.LayoutParams(0, -1, 0.55f))
 
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
-            setPadding(12.dp(), 8.dp(), 12.dp(), 6.dp())
+            setPadding(if (portraitMode) 4.dp() else 12.dp(), if (portraitMode) 2.dp() else 8.dp(), if (portraitMode) 4.dp() else 12.dp(), if (portraitMode) 2.dp() else 6.dp())
             background = GradientDrawable().apply { setColor(Color.TRANSPARENT) }
             elevation = 0f
         }
         numberView = label("المكتبة الصوتية", 12f, GOLD, true).apply { gravity = Gravity.CENTER }
-        titleView = label("أهلاً بك في قصص الأنبياء", 22f, Color.WHITE, true).apply { gravity = Gravity.CENTER; setPadding(0, 5.dp(), 0, 3.dp()) }
+        titleView = label("أهلاً بك في قصص الأنبياء", if (portraitMode) 17f else 22f, Color.WHITE, true).apply { gravity = Gravity.CENTER; setPadding(0, 5.dp(), 0, 3.dp()) }
         card.addView(numberView, LinearLayout.LayoutParams(-1, -2))
         card.addView(titleView, LinearLayout.LayoutParams(-1, -2))
         seekBar = SeekBar(this).apply {
@@ -276,19 +278,19 @@ class MainActivity : Activity() {
                 override fun onStopTrackingTouch(bar: SeekBar) { controller?.seekTo(bar.progress.toLong()); seeking = false }
             })
         }
-        card.addView(seekBar, LinearLayout.LayoutParams(-1, 32.dp()))
+        card.addView(seekBar, LinearLayout.LayoutParams(-1, if (portraitMode) 25.dp() else 32.dp()))
         val times = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_LTR }
         elapsed = label("00:00", 10f, MUTED)
         duration = label("00:00", 10f, MUTED).apply { gravity = Gravity.END }
         times.addView(elapsed, LinearLayout.LayoutParams(0, -2, 1f))
         times.addView(duration, LinearLayout.LayoutParams(0, -2, 1f))
         card.addView(times)
-        val controls = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; layoutDirection = View.LAYOUT_DIRECTION_LTR; setPadding(0, 7.dp(), 0, 2.dp()) }
-        controls.addView(roundControl("⏮", 44, false) { playEpisode(currentIndex - 1, false) })
-        controls.addView(space(4))
-        controls.addView(roundControl("−10", 29, false) { seekBy(-10_000L) })
-        controls.addView(space(5))
-        playButton = roundControl("▶", 62, true) {
+        val controls = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; layoutDirection = View.LAYOUT_DIRECTION_LTR; setPadding(0, if (portraitMode) 2.dp() else 7.dp(), 0, 1.dp()) }
+        controls.addView(roundControl("⏮", if (portraitMode) 34 else 44, false) { playEpisode(currentIndex - 1, false) })
+        controls.addView(space(if (portraitMode) 2 else 4))
+        controls.addView(roundControl("−10", if (portraitMode) 24 else 29, false) { seekBy(-10_000L) })
+        controls.addView(space(if (portraitMode) 2 else 5))
+        playButton = roundControl("▶", if (portraitMode) 48 else 62, true) {
             val p = controller
             if (p == null) statusView.text = "يتم تجهيز مشغل الصوت..."
             else if (p.isPlaying) p.pause()
@@ -298,8 +300,8 @@ class MainActivity : Activity() {
         controls.addView(playButton)
         controls.addView(space(5))
         controls.addView(roundControl("+10", 29, false) { seekBy(10_000L) })
-        controls.addView(space(7))
-        controls.addView(roundControl("⏭", 44, false) { playEpisode(currentIndex + 1, false) })
+        controls.addView(space(if (portraitMode) 3 else 7))
+        controls.addView(roundControl("⏭", if (portraitMode) 34 else 44, false) { playEpisode(currentIndex + 1, false) })
         card.addView(controls)
         main.addView(card, if (portraitMode) LinearLayout.LayoutParams(-1, 0, 1.70f) else LinearLayout.LayoutParams(0, -1, 1.55f))
         root.addView(main, LinearLayout.LayoutParams(-1, 0, 1f))
@@ -329,7 +331,7 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
             setPadding(6.dp(), 0, 6.dp(), 0)
         }
-        duaTextView = label("", 21f, Color.WHITE, true).apply {
+        duaTextView = label("", if (portraitMode) 15f else 21f, Color.WHITE, true).apply {
             gravity = Gravity.CENTER
             textAlignment = View.TEXT_ALIGNMENT_CENTER
             maxLines = 2
@@ -359,7 +361,7 @@ class MainActivity : Activity() {
         contentKindView.visibility = initialVisibility
         duaTextView.visibility = initialVisibility
         duaSourceView.visibility = initialVisibility
-        root.addView(duaFooter, LinearLayout.LayoutParams(-1, 76.dp()).apply { topMargin = 4.dp() })
+        root.addView(duaFooter, LinearLayout.LayoutParams(-1, if (portraitMode) 58.dp() else 76.dp()).apply { topMargin = if (portraitMode) 1.dp() else 4.dp() })
         setContentView(root)
         root.post { downloadButton.requestFocus() }
     }
