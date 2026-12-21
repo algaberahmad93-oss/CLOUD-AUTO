@@ -737,8 +737,11 @@ class MainActivity : Activity() {
                 controller = future.get()
                 controller?.addListener(object : Player.Listener {
                     override fun onMediaItemTransition(item: MediaItem?, reason: Int) {
-                        val i = controller?.currentMediaItemIndex ?: currentIndex
-                        if (i in episodes.indices) { currentIndex = i; showEpisode() }
+                        // Each selected story is loaded as a single MediaItem, so Media3's
+                        // currentMediaItemIndex is always 0. Do not overwrite the
+                        // selected story index with that value or the header stays
+                        // stuck on story 1 even while another file is playing.
+                        showEpisode()
                     }
                     override fun onIsPlayingChanged(isPlaying: Boolean) {
                         playButton.text = if (isPlaying) "Ⅱ" else "▶"
