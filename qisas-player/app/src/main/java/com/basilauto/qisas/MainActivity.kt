@@ -305,6 +305,21 @@ class MainActivity : Activity() {
         main.addView(card, if (portraitMode) LinearLayout.LayoutParams(-1, 0, 1.70f) else LinearLayout.LayoutParams(0, -1, 1.55f))
         root.addView(main, LinearLayout.LayoutParams(-1, 0, 1f))
 
+        // Visible, selectable episode library: the previous build declared a list
+        // but never attached it to the screen or populated it.
+        list = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+        }
+        val episodeScroll = HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = true
+            addView(list, ViewGroup.LayoutParams(-2, -1))
+        }
+        root.addView(episodeScroll, LinearLayout.LayoutParams(-1, if (portraitMode) 68.dp() else 76.dp()).apply {
+            topMargin = 4.dp()
+        })
+
         val duaFooter = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -677,6 +692,27 @@ class MainActivity : Activity() {
         val audioFiles = (audioDir.listFiles()?.filter { it.isFile && it.extension.equals("mp3", true) } ?: emptyList())
             .sortedWith(compareBy<File> { it.name.filter(Char::isDigit).toIntOrNull() ?: Int.MAX_VALUE }.thenBy { it.name.lowercase(Locale.ROOT) })
         episodes = audioFiles.mapIndexed { index, file -> Episode(titleForFile(file, index), file) }.toMutableList()
+        if (::list.isInitialized) {
+            list.removeAllViews()
+            episodes.forEachIndexed { index, episode ->
+                val item = TextView(this).apply {
+                    text = "${index + 1}. ${episode.title}"
+                    textSize = 12f
+                    gravity = Gravity.CENTER
+                    setTextColor(Color.WHITE)
+                    setPadding(12.dp(), 6.dp(), 12.dp(), 6.dp())
+                    background = rounded(Color.rgb(25, 59, 47), 12, GOLD)
+                    isFocusable = true
+                    isFocusableInTouchMode = true
+                    contentDescription = "تشغيل ${index + 1}: ${episode.title}"
+                    setOnClickListener { playEpisode(index) }
+                }
+                list.addView(item, LinearLayout.LayoutParams(-2, -1).apply {
+                    marginStart = 5.dp()
+                    marginEnd = 5.dp()
+                })
+            }
+        }
         if (episodes.isNotEmpty()) {
             numberView.text = "${episodes.size} تسجيلاً صوتياً"
             titleView.text = "اختر القصة التي تريد سماعها"
